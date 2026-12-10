@@ -24,11 +24,11 @@ var TEAM = [
 
   /* --- Uganda --- */
   { group: 'uganda', name: 'Emwodu Brian',    role_tr: 'Uganda Genel Müdürü', role_en: 'General Manager, Uganda', email: 'emwodu@gombogroup.com', photo: 'emwodu-brian.jpg' },
-  { group: 'uganda', name: 'Alionzi Robert',  role_tr: 'Üretim Sorumlusu', role_en: 'Production Manager', email: 'alionzi@gombogroup.com', photo: '' },
+  { group: 'uganda', name: 'Alionzi Robert',  role_tr: 'Üretim Sorumlusu', role_en: 'Production Manager', email: 'alionzi@gombogroup.com', photo: 'alionzi-robert.jpg' },
   { group: 'uganda', name: 'Enima Robert',    role_tr: 'Lojistik Sorumlusu', role_en: 'Logistics Manager', email: 'enima@gombogroup.com', photo: 'enima-robert.jpg' },
-  { group: 'uganda', name: 'Aliku Gilbert',   role_tr: 'Kalite Kontrol Sorumlusu', role_en: 'Quality Control Manager', email: 'aliku@gombogroup.com', photo: '' },
-  { group: 'uganda', name: 'Oniku Mavin',     role_tr: 'Depo Sorumlusu', role_en: 'Warehouse Manager', email: 'oniku@gombogroup.com', photo: '' },
-  { group: 'uganda', name: 'Odipiyo Romulus', role_tr: 'Tesis Sorumlusu', role_en: 'Facility Supervisor', email: 'odipiyo@gombogroup.com', photo: '' }
+  { group: 'uganda', name: 'Aliku Gilbert',   role_tr: 'Kalite Kontrol Sorumlusu', role_en: 'Quality Control Manager', email: 'aliku@gombogroup.com', photo: 'aliku-gilbert.jpg' },
+  { group: 'uganda', name: 'Oniku Mavin',     role_tr: 'Depo Sorumlusu', role_en: 'Warehouse Manager', email: 'oniku@gombogroup.com', photo: 'oniku-mavin.jpg' },
+  { group: 'uganda', name: 'Odipiyo Romulus', role_tr: 'Tesis Sorumlusu', role_en: 'Facility Supervisor', email: 'odipiyo@gombogroup.com', photo: 'odipiyo-romulus.jpg' }
 
   /* --- Türkiye (Akyurt depo, satış vb.) — eklenecek --- */
 ];
