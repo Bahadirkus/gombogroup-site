@@ -19,8 +19,8 @@ var TEAM = [
   { group: 'yonetim', name: 'Bahadır Kuş',  role_tr: 'Üretim ve Mühendislik Direktörü', role_en: 'Production & Engineering Director', email: 'bahadir@gombogroup.com', photo: 'bahadir-kus.jpg' },
 
   /* --- Endonezya --- */
-  { group: 'endonezya', name: 'Servet Kuş', role_tr: 'Endonezya Operasyon Müdürü', role_en: 'Operations Manager, Indonesia', email: 'servet@gombogroup.com', photo: 'servet-kus.jpg' },
-  { group: 'endonezya', name: 'İsa Mert Kuş', role_tr: 'Paketleme ve Üretim Geliştirme', role_en: 'Packaging & Production Development', email: 'isa@gombogroup.com', photo: 'isa-mert-kus.jpg' },
+  { group: 'endonezya', name: 'Servet Kuş', role_tr: 'Üretim Müdürü', role_en: 'Production Manager', email: 'servet@gombogroup.com', photo: 'servet-kus.jpg' },
+  { group: 'endonezya', name: 'İsa Mert Kuş', role_tr: 'Üretim Tesisleri Müdürü', role_en: 'Production Facilities Manager', email: 'isa@gombogroup.com', photo: 'isa-mert-kus.jpg' },
 
   /* --- Uganda --- */
   { group: 'uganda', name: 'Emwodu Brian',    role_tr: 'Uganda Genel Müdürü', role_en: 'General Manager, Uganda', email: 'emwodu@gombogroup.com', photo: 'emwodu-brian.jpg' },
