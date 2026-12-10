@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tarık Agro Food OS</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+
+    <style>
+        /* --- TEMEL --- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: #eee;
+            touch-action: none;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+
+        /* LOADER & LOGIN */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #f4f6f8;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #27ae60;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        #loginScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #2c3e50;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .login-box {
+            text-align: center;
+            width: 90%;
+            max-width: 300px;
+        }
+
+        .login-logo {
+            font-size: 50px;
+            margin-bottom: 20px;
+            color: #27ae60;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            margin-bottom: 15px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            background: #27ae60;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* HARİTA */
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: #ddd;
+        }
+
+        .leaflet-control-zoom {
+            display: none;
+        }
+
+        .custom-gps-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            color: #333;
+            z-index: 2001;
+        }
+
+        .leaflet-control-geocoder {
+            position: absolute !important;
+            top: 70px !important;
+            right: 20px !important;
+            z-index: 2000 !important;
+            margin: 0 !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2) !important;
+            border-radius: 10px !important;
+            border: none !important;
+        }
+
+        .leaflet-control-geocoder-form input {
+            font-size: 14px;
+            padding: 10px;
+            border-radius: 10px;
+            width: 200px;
+        }
+
+        /* SIDEBAR */
+        .menu-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 2000;
+            background: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            color: #333;
+            font-size: 22px;
+        }
+
+        #sidebarOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(2px);
+        }
+
+            #sidebarOverlay.active {
+                display: block;
+                opacity: 1;
+            }
+
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 85%;
+            max-width: 320px;
+            background: #f8f9fa;
+            z-index: 3000;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 5px 0 25px rgba(0,0,0,0.3);
+        }
+
+            #sidebar.open {
+                transform: translateX(0);
+            }
+
+        .sidebar-header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        /* MENÜ ARAÇLARI */
+        .sidebar-tools {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px 20px;
+            background: #ecf0f1;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .tool-btn {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+            .tool-btn i {
+                font-size: 20px;
+                color: #e67e22;
+            }
+
+        /* DASHBOARD & LISTELER */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 15px;
+            flex-shrink: 0;
+        }
+
+        .dash-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            text-align: center;
+        }
+
+        .dash-val {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2c3e50;
+            display: block;
+        }
+
+        .dash-lbl {
+            font-size: 10px;
+            color: #95a5a6;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .inventory-section {
+            padding: 0 15px;
+            flex-shrink: 0;
+        }
+
+        .stock-row {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid #f39c12;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .stock-val {
+            font-weight: 800;
+            color: #333;
+        }
+
+        .stock-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+
+        #field-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 15px;
+        }
+
+        .field-item {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            border-left: 6px solid #ccc;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .status-planted {
+            border-left-color: #27ae60;
+            background: #f0fdf4;
+        }
+
+        .status-empty {
+            border-left-color: #8d6e63;
+            background: #efebe9;
+        }
+
+        /* KASA DEFTERİ */
+        .cash-header {
+            background: #27ae60;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .cash-balance {
+            font-size: 28px;
+            font-weight: 900;
+            display: block;
+        }
+
+        .cash-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cash-in {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .cash-out {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .cash-meta {
+            font-size: 11px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        /* PERSONEL & CARİ KARTI */
+        .emp-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 5px solid #3498db;
+            cursor: pointer;
+        }
+
+        .emp-info {
+            flex: 1;
+        }
+
+        .emp-name {
+            font-weight: 800;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+
+        .emp-balance {
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+            .emp-balance.pos {
+                color: #e74c3c;
+            }
+
+            .emp-balance.neg {
+                color: #27ae60;
+            }
+
+        .ledger-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+            align-items: center;
+        }
+
+        .ledger-date {
+            color: #999;
+            font-size: 11px;
+        }
+
+        .ledger-desc {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .ledger-amount {
+            font-weight: 800;
+        }
+
+        .amt-plus {
+            color: #e74c3c;
+        }
+
+        .amt-minus {
+            color: #27ae60;
+        }
+
+        .att-checkbox {
+            transform: scale(1.5);
+            accent-color: #27ae60;
+        }
+
+        /* AYLIK ÇİZELGE (PUANTAJ) */
+        .att-table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-top: 10px;
+        }
+
+        .att-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+            .att-table th, .att-table td {
+                border: 1px solid #eee;
+                padding: 10px 5px;
+                text-align: center;
+                min-width: 35px;
+            }
+
+            .att-table th {
+                background: #2c3e50;
+                color: white;
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                font-size: 10px;
+            }
+
+            .att-table .sticky-col {
+                position: sticky;
+                left: 0;
+                background: #f8f9fa;
+                z-index: 2;
+                text-align: left;
+                padding: 10px;
+                min-width: 100px;
+                font-weight: bold;
+                color: #2c3e50;
+                box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+            }
+
+            .att-table th.sticky-col {
+                background: #1a252f;
+                color: white;
+                z-index: 3;
+            }
+
+        .cell-x {
+            color: #27ae60;
+            font-weight: 900;
+            font-size: 14px;
+        }
+
+        /* DRAW UI & PREVIEW */
+        #drawingUI {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4000;
+            pointer-events: none;
+        }
+
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 4001;
+        }
+
+            .crosshair::before, .crosshair::after {
+                content: '';
+                position: absolute;
+                background: rgba(255, 255, 255, 0.9);
+                box-shadow: 0 0 2px black;
+            }
+
+            .crosshair::before {
+                top: 19px;
+                left: 0;
+                width: 40px;
+                height: 2px;
+            }
+
+            .crosshair::after {
+                top: 0;
+                left: 19px;
+                width: 2px;
+                height: 40px;
+            }
+
+        .crosshair-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #e74c3c;
+            border: 1px solid white;
+            z-index: 4002;
+        }
+
+        .drawing-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 5%;
+            width: 90%;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            justify-content: center;
+        }
+
+        .draw-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 14px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-add-point {
+            background: #3498db;
+            flex: 2;
+            font-size: 16px;
+        }
+
+        .btn-undo {
+            background: #f39c12;
+        }
+
+        .btn-finish {
+            background: #27ae60;
+            flex: 1.5;
+        }
+
+        .btn-cancel {
+            background: #e74c3c;
+            width: 50px;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fab-add {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #27ae60;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 20px rgba(39, 174, 96, 0.5);
+            z-index: 2000;
+            cursor: pointer;
+        }
+
+        #previewBar {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            width: calc(100% - 100px);
+            max-width: 350px;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 3500;
+            transform: translateY(150%);
+            transition: transform 0.4s cubic-bezier(0.17, 0.84, 0.44, 1);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+            #previewBar.active {
+                transform: translateY(0);
+            }
+
+        .prev-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .prev-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2c3e50;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .prev-info {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            color: #7f8c8d;
+            padding: 5px 0;
+            border-bottom: 1px solid #f5f5f5;
+            margin-bottom: 5px;
+        }
+
+        .prev-stat {
+            font-weight: bold;
+            color: #333;
+            font-size: 15px;
+        }
+
+        /* MODAL */
+        .modal-sheet {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 85vh;
+            background: #f8f9fa;
+            z-index: 4001;
+            border-top-left-radius: 25px;
+            border-top-right-radius: 25px;
+            overflow: hidden;
+            flex-direction: column;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+        }
+
+        @media (min-width: 769px) {
+            .modal-sheet {
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 600px;
+                height: auto;
+                max-height: 85vh;
+                border-radius: 15px;
+                bottom: auto;
+            }
+        }
+
+        .modal-header {
+            background: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .modal-close {
+            font-size: 24px;
+            color: #ccc;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 4000;
+            backdrop-filter: blur(2px);
+        }
+
+        .tab-bar {
+            display: flex;
+            background: white;
+            padding: 0 5px;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px 10px;
+            text-align: center;
+            color: #bdc3c7;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            min-width: 60px;
+        }
+
+            .tab-btn.active {
+                color: #2c3e50;
+                border-bottom-color: #27ae60;
+            }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+            .tab-content.active {
+                display: block;
+            }
+
+        .full-screen-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 5000;
+            flex-direction: column;
+        }
+
+        .full-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* FORM & BUTTONS */
+        .form-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            display: block;
+            text-transform: uppercase;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 16px;
+            background: #fff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-green {
+            background: #27ae60;
+        }
+
+        .btn-blue {
+            background: #3498db;
+        }
+
+        .btn-red {
+            background: white;
+            border: 2px solid #e74c3c;
+            color: #e74c3c;
+        }
+
+        .rent-switch {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            background: white;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #eee;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+            .rent-switch input {
+                width: 20px;
+                height: 20px;
+                accent-color: #27ae60;
+            }
+
+            .rent-switch label {
+                font-weight: bold;
+                color: #333;
+                font-size: 14px;
+                margin: 0;
+                cursor: pointer;
+                flex: 1;
+            }
+
+        .modal-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            width: 90%;
+            max-width: 350px;
+            z-index: 5000;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .lang-area {
+            padding: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            border-top: 1px solid #ddd;
+            background: #fff;
+            margin-top: auto;
+        }
+
+        .lang-btn {
+            padding: 10px 25px;
+            border: 1px solid #ccc;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #555;
+        }
+
+            .lang-btn.active {
+                background: #2c3e50;
+                color: white;
+                border-color: #2c3e50;
+            }
+
+        /* LOG EKRANI & FİLTRELER */
+        .log-filter-bar {
+            display: flex;
+            gap: 10px;
+            padding: 10px 20px;
+            background: white;
+            border-bottom: 1px solid #eee;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+
+        .log-filter-btn {
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: #eee;
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+            .log-filter-btn.active {
+                background: #3498db;
+                color: white;
+            }
+
+        .log-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.4;
+            background: white;
+            margin-bottom: 5px;
+            border-radius: 8px;
+        }
+
+        .log-time {
+            font-weight: bold;
+            color: #999;
+            font-size: 11px;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .log-user {
+            color: #3498db;
+            font-weight: bold;
+        }
+
+        /* ANALİZ KARTI */
+        .report-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 800;
+            color: #2c3e50;
+            font-size: 16px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .report-stat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        /* MEDYA */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .photo-box {
+            aspect-ratio: 1;
+            background: #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+        }
+
+            .photo-box img, .photo-box video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .video-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 20px;
+            text-shadow: 0 0 5px black;
+        }
+
+        .delete-media-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(231, 76, 60, 0.8);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            z-index: 5;
+        }
+
+        .add-media-btn {
+            grid-column: 1 / -1;
+            background: #e3f2fd;
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            color: #3498db;
+            font-weight: bold;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .lightbox-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            z-index: 6000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lb-content {
+            max-width: 100%;
+            max-height: 80vh;
+            object-fit: contain;
+        }
+
+        .lb-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            padding: 20px;
+            user-select: none;
+        }
+
+        .lb-prev {
+            left: 0;
+        }
+
+        .lb-next {
+            right: 0;
+        }
+
+        .lb-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        .vertical-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .v-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #eee;
+        }
+
+        .v-lbl {
+            font-size: 11px;
+            font-weight: bold;
+            color: #95a5a6;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .v-val {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2c3e50;
+        }
+
+        .scroll-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .trans-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border-bottom: 1px solid #f9f9f9;
+            font-size: 14px;
+        }
+
+        .val-in {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .act-btn {
+            cursor: pointer;
+            padding: 5px;
+            font-size: 14px;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+            .act-btn:hover {
+                opacity: 1;
+            }
+
+        .btn-edit {
+            color: #f39c12;
+        }
+
+        .btn-del {
+            color: #e74c3c;
+        }
+
+        .season-card {
+            border-left: 5px solid #9b59b6 !important;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader"><div class="spinner"></div><div style="font-weight:bold; color:#555;">Tarık Agro OS Başlatılıyor...</div></div>
+
+    <div id="loginScreen">
+        <div class="login-box">
+            <div class="login-logo"><i class="fas fa-tractor"></i></div>
+            <h2>TARIK AGRO FOOD</h2>
+            <p class="t-login_desc">Lütfen şifrenizi giriniz.</p>
+            <input type="password" id="passInput" class="login-input" placeholder="Şifre">
+            <button class="login-btn t-btn_login" onclick="checkLogin()">GİRİŞ YAP</button>
+            <p id="loginErr" class="t-login_err" style="color:#e74c3c; display:none; margin-top:10px;">Hatalı Şifre!</p>
+        </div>
+    </div>
+
+    <div id="app" style="display:none; height:100%;">
+
+        <div class="menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+        <div id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <div id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-name"><i class="fas fa-tractor"></i> TARIK AGRO FOOD</div>
+                <i class="fas fa-times" onclick="toggleSidebar()" style="cursor:pointer; font-size:24px;"></i>
+            </div>
+
+            <div class="sidebar-tools">
+                <div class="tool-btn" onclick="openCashBook()">
+                    <i class="fas fa-wallet"></i> <span class="t-menu_cash">KASA</span>
+                </div>
+                <div class="tool-btn" onclick="openEmployees()">
+                    <i class="fas fa-users"></i> <span class="t-menu_emp">PERSONEL</span>
+                </div>
+                <div class="tool-btn" onclick="openLogs()">
+                    <i class="fas fa-bell"></i> <span class="t-menu_log">BİLDİRİM</span>
+                </div>
+                <div class="tool-btn" onclick="openAnalysis()">
+                    <i class="fas fa-chart-pie"></i> <span class="t-menu_anal">ANALİZ</span>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dash-card"><span class="dash-val" id="dTotalArea">0</span><span class="dash-lbl t-d_area">...</span></div>
+                <div class="dash-card"><span class="dash-val" id="dReadyCount" style="color:#27ae60">0</span><span class="dash-lbl t-d_ready">...</span></div>
+            </div>
+
+            <div class="inventory-section">
+                <div class="stock-row">
+                    <span class="stock-label t-total_okra">...</span>
+                    <div class="stock-val"><span id="globOkra">0</span> Kg</div>
+                </div>
+                <div class="stock-row" style="border-left-color:#27ae60" onclick="openSeedPopup()">
+                    <span class="stock-label t-total_seed">...</span>
+                    <div class="stock-val"><span id="globSeed">0</span> Kg <i class="fas fa-pen" style="font-size:10px; color:#ccc;"></i></div>
+                </div>
+            </div>
+
+            <div style="padding:15px; font-weight:800; color:#bdc3c7; font-size:11px;" class="t-list_title">...</div>
+            <div id="field-list"></div>
+
+            <div style="padding:15px;">
+                <button onclick="logout()" class="btn btn-red" style="width:100%; margin:0; padding:12px; font-size:14px;"><i class="fas fa-sign-out-alt"></i> <span class="t-btn_logout">ÇIKIŞ YAP</span></button>
+            </div>
+
+            <div class="lang-area">
+                <div class="lang-btn" id="l-tr" onclick="setLang('tr')">🇹🇷 TÜRKÇE</div>
+                <div class="lang-btn" id="l-id" onclick="setLang('id')">🇮🇩 INDONESIA</div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="custom-gps-btn" onclick="locateUser()"><i class="fas fa-location-arrow"></i></div>
+        <div class="fab-add" onclick="startDrawing()"><i class="fas fa-plus"></i></div>
+
+        <div id="drawingUI">
+            <div class="crosshair"></div>
+            <div class="crosshair-center"></div>
+            <div class="drawing-controls">
+                <button class="draw-btn btn-cancel" onclick="cancelDrawing()"><i class="fas fa-times"></i></button>
+                <button class="draw-btn btn-undo" onclick="undoPoint()"><i class="fas fa-undo"></i> <span class="t-btn_undo">GERİ</span></button>
+                <button class="draw-btn btn-add-point" onclick="addPoint()"><i class="fas fa-map-pin"></i> <span class="t-btn_add_point">NOKTA</span></button>
+                <button class="draw-btn btn-finish" onclick="finishDrawing()"><i class="fas fa-check"></i> <span class="t-btn_finish">BİTİR</span></button>
+            </div>
+        </div>
+
+        <div id="previewBar">
+            <div class="prev-header">
+                <h3 class="prev-title" id="pTitle">-</h3>
+                <div onclick="closePreview()" style="padding:5px; cursor:pointer;"><i class="fas fa-times" style="color:#ccc;"></i></div>
+            </div>
+            <div class="prev-info">
+                <div><i class="fas fa-ruler-combined prev-icon"></i> <span id="pArea" class="prev-stat">0</span> m²</div>
+                <div><i class="fas fa-box prev-icon"></i> <span id="pStock" class="prev-stat">0</span> Kg</div>
+            </div>
+            <button class="btn btn-blue" onclick="openFullDetail()" style="margin:0; padding:12px; font-size:14px;">
+                <span class="t-btn_detail">DETAYLARI GÖR</span> <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <div class="modal-overlay" id="overlay" onclick="closeAll()"></div>
+        <div class="modal-sheet" id="modalDetail">
+            <div class="modal-header">
+                <h2 class="modal-title" id="dTitle">-</h2>
+                <div class="modal-close" onclick="closeAll()"><i class="fas fa-times"></i></div>
+            </div>
+            <div class="tab-bar">
+                <div class="tab-btn active" onclick="switchTab('overview', this)"><i class="fas fa-chart-pie"></i> <span class="t-tab_overview">...</span></div>
+                <div class="tab-btn" onclick="switchTab('gallery', this)"><i class="fas fa-images"></i> <span class="t-tab_gallery">...</span></div>
+                <div class="tab-btn" onclick="switchTab('season', this)"><i class="fas fa-seedling"></i> <span class="t-tab_season">SEZON</span></div>
+                <div class="tab-btn" onclick="switchTab('settings', this)"><i class="fas fa-sliders-h"></i> <span class="t-tab_settings">...</span></div>
+            </div>
+
+            <div id="tab-overview" class="tab-content active">
+                <div style="background:white; padding:15px; border-radius:10px; text-align:center; border:1px solid #eee; margin-bottom:15px;">
+                    <span id="dStatus" style="font-weight:bold; font-size:16px;">-</span>
+                </div>
+                <div class="vertical-cards">
+                    <div class="v-card"><div><span class="v-lbl t-lbl_stock">...</span><span class="v-val" id="dStock">0 Kg</span></div><i class="fas fa-cubes" style="color:#3498db; font-size:24px; opacity:0.2"></i></div>
+                    <div class="v-card"><div><span class="v-lbl t-lbl_area">...</span><span class="v-val" id="dArea">0 m²</span></div><i class="fas fa-ruler-combined" style="color:#9b59b6; font-size:24px; opacity:0.2"></i></div>
+                </div>
+                <button class="btn btn-green t-btn_action" id="btnHarvestAdd" onclick="openHarvestPopup()" style="margin-top:20px;">
+                    <i class="fas fa-plus"></i> <span class="t-btn_action">...</span>
+                </button>
+                <div style="margin-top:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size:11px; font-weight:800; color:#bdc3c7;" class="t-recent_act">...</div>
+                    </div>
+                    <div id="transList" class="scroll-list"></div>
+                </div>
+            </div>
+
+            <div id="tab-gallery" class="tab-content">
+                <div class="gallery-grid" id="galGrid"></div>
+                <div class="add-media-btn t-btn_add_media" onclick="document.getElementById('fileInput').click()">+ MEDYA EKLE</div>
+                <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display:none;" onchange="uploadPhoto()">
+            </div>
+
+            <div id="tab-season" class="tab-content">
+                <div id="emptySeasonCard" class="report-card" style="text-align:center; display:none;">
+                    <div style="color:#7f8c8d; margin-bottom:15px; font-weight:bold;" class="t-status_empty">BOŞ ARAZİ</div>
+                    <button class="btn btn-green t-btn_start_season" onclick="openStartSeasonPopup()" style="width:100%; margin:0; font-size:14px;"><i class="fas fa-seedling"></i> YENİ SEZON BAŞLAT</button>
+                </div>
+
+                <div class="report-card" id="currSeasonCard" style="display:none;">
+                    <div class="report-header"><span class="t-curr_season">Mevcut Sezon</span></div>
+                    <div style="font-size:13px; margin-bottom:5px;"><span class="t-season_start">Başlangıç:</span> <b id="csStart">-</b></div>
+                    <div style="font-size:13px; margin-bottom:10px;"><span class="t-anal_total">Hasat:</span> <b id="csTotal">0 Kg</b></div>
+                    <button class="btn btn-red t-btn_end_season" onclick="endCurrentSeason()" style="width:100%; margin:0; font-size:14px;"><i class="fas fa-flag-checkered"></i> HASADI BİTİR</button>
+                </div>
+
+                <div style="margin-top:20px; font-weight:bold; color:#95a5a6; font-size:11px;" class="t-past_seasons">GEÇMİŞ SEZONLAR</div>
+                <div id="pastSeasonsList" class="scroll-list" style="max-height: 300px;"></div>
+            </div>
+
+            <div id="tab-settings" class="tab-content">
+                <div style="background:white; padding:15px; border-radius:10px; margin-bottom:15px;">
+                    <h4 style="margin-top:0; color:#2c3e50;" class="t-sec_gen">...</h4>
+                    <label class="form-label t-lbl_name">...</label>
+                    <input type="text" id="sName" class="form-input" onchange="saveSettings()">
+
+                    <label class="form-label t-lbl_area">...</label>
+                    <input type="text" id="sArea" class="form-input" oninput="formatInput(this)" onchange="saveSettings()">
+                </div>
+                <div style="background:white; padding:15px; border-radius:10px; margin-bottom:15px;">
+                    <h4 style="margin-top:0; color:#2c3e50;" class="t-sec_rent">...</h4>
+                    <label class="form-label t-lbl_rent_start">...</label>
+                    <input type="date" id="sRentStart" class="form-input" onchange="saveSettings()">
+                    <label class="form-label t-lbl_duration">...</label>
+                    <input type="number" id="sRentDur" class="form-input" onchange="saveSettings()">
+                    <label class="form-label t-lbl_cost">...</label>
+                    <input type="text" id="sRentCost" class="form-input" oninput="formatInput(this)" onchange="saveSettings()">
+                </div>
+                <button class="btn btn-red t-btn_delete" onclick="deleteField()">...</button>
+            </div>
+        </div>
+
+        <div id="lightbox" class="lightbox-overlay">
+            <span class="lb-close" onclick="closeLightbox()">&times;</span>
+            <div class="lb-nav lb-prev" onclick="changePhoto(-1)">&#10094;</div>
+            <div id="lbContentWrapper" style="display:flex; justify-content:center; align-items:center; width:100%; height:100%"></div>
+            <div class="lb-nav lb-next" onclick="changePhoto(1)">&#10095;</div>
+            <div id="lbCounter" class="lb-counter"></div>
+        </div>
+
+        <div id="modalLogs" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title t-menu_log">Bildirimler</h2><div class="modal-close" onclick="document.getElementById('modalLogs').style.display='none'"><i class="fas fa-times"></i></div></div>
+
+            <div class="log-filter-bar">
+                <div class="log-filter-btn active" id="lf-all" onclick="renderLogs('all')">Tümü</div>
+                <div class="log-filter-btn" id="lf-cash" onclick="renderLogs('cash')">Kasa</div>
+                <div class="log-filter-btn" id="lf-emp" onclick="renderLogs('emp')">Personel</div>
+                <div class="log-filter-btn" id="lf-field" onclick="renderLogs('field')">Tarla</div>
+                <div class="log-filter-btn" id="lf-stock" onclick="renderLogs('stock')">Stok</div>
+            </div>
+
+            <div id="logList" class="full-list-container" style="background:#f4f6f8;"></div>
+        </div>
+
+        <div id="modalAnalysis" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title t-menu_anal">Verim Analizi</h2><div class="modal-close" onclick="document.getElementById('modalAnalysis').style.display='none'"><i class="fas fa-times"></i></div></div>
+            <div id="analysisList" class="full-list-container" style="background:#f4f6f8;"></div>
+        </div>
+
+        <div id="modalEmployees" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title t-menu_emp">Personel</h2><div class="modal-close" onclick="document.getElementById('modalEmployees').style.display='none'"><i class="fas fa-times"></i></div></div>
+            <div style="padding:15px; background:#f4f6f8; display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+                <button class="btn btn-blue t-btn_add_emp" onclick="openNewEmpPopup()" style="margin:0; flex:1; padding:10px; font-size:12px;">+ YENİ</button>
+                <button class="btn btn-green t-btn_attendance" onclick="openAttendancePopup()" style="margin:0; flex:1; padding:10px; font-size:12px;"><i class="fas fa-check-square"></i> YOKLAMA</button>
+                <button class="btn btn-red t-btn_monthly" onclick="openMonthlyAttendance()" style="margin:0; width:100%; padding:10px; background:white; color:#2c3e50; border:1px solid #ccc; font-size:12px;"><i class="fas fa-calendar-alt"></i> AYLIK ÇİZELGE</button>
+            </div>
+            <div id="employeeList" class="full-list-container" style="background:#f4f6f8; padding-top:0;"></div>
+        </div>
+
+        <div id="modalEmpDetail" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title" id="detEmpName">Detay</h2><div class="modal-close" onclick="document.getElementById('modalEmpDetail').style.display='none'"><i class="fas fa-times"></i></div></div>
+            <div class="full-list-container" style="background:#f4f6f8;">
+                <div class="report-card">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span class="t-entry">Giriş:</span><span id="detEmpStart">-</span></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span class="t-lbl_wage">Yevmiye:</span><span id="detEmpWage">-</span></div>
+                    <hr>
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:16px;"><span class="t-lbl_balance">Bakiye</span><span id="detEmpBalance">0</span></div>
+                </div>
+                <button class="btn btn-green t-btn_pay" onclick="openPaymentPopup()">ÖDEME YAP</button>
+                <div style="margin-top:20px; font-weight:bold; color:#95a5a6; font-size:11px;" class="t-history_title">GEÇMİŞ</div>
+                <div id="empHistoryList"></div>
+            </div>
+        </div>
+
+        <div id="modalAttendance" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title t-btn_attendance">Yoklama</h2><div class="modal-close" onclick="document.getElementById('modalAttendance').style.display='none'"><i class="fas fa-times"></i></div></div>
+            <div style="padding:15px; text-align:center; font-weight:bold; color:#2c3e50; background:#ecf0f1;" id="attDateDisplay"></div>
+            <div id="attList" class="full-list-container"></div>
+            <div style="padding:15px; background:white; border-top:1px solid #eee;"><button class="btn btn-green t-btn_save" onclick="saveAttendance()">KAYDET</button></div>
+        </div>
+
+        <div id="modalMonthly" class="full-screen-modal">
+            <div class="modal-header">
+                <h2 class="modal-title t-btn_monthly">Aylık Çizelge</h2>
+                <div class="modal-close" onclick="document.getElementById('modalMonthly').style.display='none'"><i class="fas fa-times"></i></div>
+            </div>
+
+            <div style="padding:15px; background:#f4f6f8; display:flex; gap:10px; justify-content:center;">
+                <select id="monthSelect" onchange="renderMonthlyAttendance()" style="padding:8px; border-radius:8px; border:1px solid #ccc; font-size:14px; font-weight:bold; color:#2c3e50;"></select>
+                <select id="yearSelect" onchange="renderMonthlyAttendance()" style="padding:8px; border-radius:8px; border:1px solid #ccc; font-size:14px; font-weight:bold; color:#2c3e50;"></select>
+            </div>
+
+            <div class="full-list-container" style="background:#f4f6f8; padding: 10px; padding-top:0;">
+                <div class="att-table-wrapper" id="monthlyTableContainer"></div>
+            </div>
+        </div>
+
+        <div id="modalCash" class="full-screen-modal">
+            <div class="modal-header"><h2 class="modal-title t-cash_title">Kasa Defteri</h2><div class="modal-close" onclick="document.getElementById('modalCash').style.display='none'"><i class="fas fa-times"></i></div></div>
+            <div class="full-list-container" style="padding-top:0; background:#f4f6f8;">
+                <div class="cash-header">
+                    <span style="font-size:12px; opacity:0.8;" class="t-total_balance">TOPLAM BAKİYE</span>
+                    <span class="cash-balance" id="cashTotal">0</span>
+                    <span style="font-size:12px;">IDR</span>
+                </div>
+                <button class="btn btn-blue t-btn_add_tx" onclick="openCashTxPopup()" style="margin-bottom:15px;">+ İŞLEM EKLE</button>
+                <div id="cashList" style="border-radius:10px; overflow:hidden;"></div>
+            </div>
+        </div>
+
+        <div class="modal-popup" id="popPastSeason" style="z-index: 5500;">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popPastSeason').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-past_season_detail">Sezon Özeti</h3>
+            <div id="psDetailContent"></div>
+        </div>
+
+        <div class="modal-popup" id="popStartSeason">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popStartSeason').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-pop_start_season_title">Ekim Yap / Sezon Başlat</h3>
+            <label class="form-label t-lbl_plant">Ekim Tarihi</label>
+            <input type="date" id="newSeasonDate" class="form-input">
+            <button class="btn btn-green t-btn_confirm" onclick="saveNewSeason()">ONAYLA</button>
+        </div>
+
+        <div class="modal-popup" id="popCashTx">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popCashTx').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-cash_title">Kasa İşlemi</h3>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <div id="btnCashIn" style="flex:1; padding:10px; text-align:center; border:1px solid #ccc; border-radius:5px; font-weight:bold; color:#27ae60; cursor:pointer; background:#e8f5e9;" onclick="setCashMode('in')" class="t-tx_in">GELİR</div>
+                <div id="btnCashOut" style="flex:1; padding:10px; text-align:center; border:1px solid #ccc; border-radius:5px; font-weight:bold; color:#ccc; cursor:pointer;" onclick="setCashMode('out')" class="t-tx_out">GİDER</div>
+            </div>
+            <label class="form-label t-lbl_amount_idr">Tutar (IDR)</label><input type="text" id="ctxAmt" class="form-input" oninput="formatInput(this)">
+            <label class="form-label t-lbl_desc">Açıklama</label><input type="text" id="ctxDesc" class="form-input">
+            <label class="form-label t-lbl_date">Tarih</label><input type="date" id="ctxDate" class="form-input">
+            <button class="btn btn-green t-btn_save" onclick="saveCashTx()">KAYDET</button>
+        </div>
+
+        <div class="modal-popup" id="popPayment">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popPayment').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-btn_pay">Ödeme Yap</h3>
+            <label class="form-label t-lbl_amount_idr">Tutar</label><input type="text" id="payAmt" class="form-input" oninput="formatInput(this)">
+            <label class="form-label t-lbl_desc">Not</label><input type="text" id="payNote" class="form-input">
+            <label class="form-label t-lbl_date">Tarih</label><input type="date" id="payDate" class="form-input">
+            <button class="btn btn-green t-btn_confirm" onclick="savePayment()">ONAYLA</button>
+        </div>
+
+        <div class="modal-popup" id="popNewEmp">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popNewEmp').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-btn_add_emp">...</h3>
+            <label class="form-label t-ph_name">...</label><input type="text" id="empName" class="form-input">
+            <label class="form-label t-lbl_wage">...</label><input type="text" id="empWage" class="form-input" oninput="formatInput(this)">
+            <label class="form-label t-lbl_start_date">İşe Başlama</label><input type="date" id="empStart" class="form-input">
+            <button class="btn btn-green t-btn_save" onclick="saveNewEmployee()">...</button>
+        </div>
+
+        <div class="modal-popup" id="popNew">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popNew').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-new_title">...</h3>
+            <label class="form-label t-lbl_name">...</label><input type="text" id="nName" class="form-input">
+            <label class="form-label t-lbl_area">...</label><input type="text" id="nArea" class="form-input" oninput="formatInput(this)">
+
+            <div class="rent-switch" style="margin-top:10px;"><input type="checkbox" id="nIsRented" onchange="toggleRentFields()"><label for="nIsRented" class="t-lbl_is_rented">...</label></div>
+            <div id="newRentFields" style="display:none; background:#f9f9f9; padding:10px; border-radius:10px; margin-bottom:10px;"><label class="form-label t-lbl_rent_start">...</label><input type="date" id="nRentStart" class="form-input"><label class="form-label t-lbl_duration">...</label><input type="number" id="nRentDur" class="form-input"></div>
+            <button class="btn btn-green t-btn_save" onclick="saveNewField()">...</button>
+        </div>
+
+        <div class="modal-popup" id="popHarvest">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popHarvest').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-harvest_title">...</h3>
+            <label class="form-label t-lbl_amount">...</label><input type="text" id="hAmt" class="form-input" oninput="formatInput(this)">
+            <label class="form-label t-lbl_date">...</label><input type="date" id="hDate" class="form-input">
+            <button class="btn btn-green t-btn_confirm" onclick="saveHarvest()">...</button>
+        </div>
+
+        <div class="modal-popup" id="popSeed">
+            <div style="position:absolute; top:15px; right:15px; cursor:pointer; color:#ccc;" onclick="document.getElementById('popSeed').style.display='none'"><i class="fas fa-times" style="font-size:20px;"></i></div>
+            <h3 style="margin-top:0; text-align:center;" class="t-seed_title">...</h3>
+            <input type="text" id="inpSeed" class="form-input" oninput="formatInput(this)">
+            <button class="btn btn-green t-btn_update" onclick="saveSeed()">...</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://unpkg.com/leaflet-geometryutil"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0OvDGOg-bo0FIw8uxXDao9sP2UoZW_qg",
+            authDomain: "tarikagro-db3c7.firebaseapp.com",
+            databaseURL: "https://tarikagro-db3c7-default-rtdb.firebaseio.com",
+            projectId: "tarikagro-db3c7",
+            storageBucket: "tarikagro-db3c7.firebasestorage.app",
+            messagingSenderId: "608775762928",
+            appId: "1:608775762928:web:75b0a67e4472859bd2a335"
+        };
+
+        let db;
+        try { firebase.initializeApp(firebaseConfig); db = firebase.database(); }
+        catch (e) { console.error(e); alert("Veritabanı hatası"); }
+
+        const dict = {
+            tr: {
+                total_okra: "TOPLAM BAMYA", total_seed: "TOHUM STOĞU", list_title: "TARLA LİSTESİ", d_area: "TOPLAM DÖNÜM", d_ready: "HASAT BEKLEYEN",
+                new_title: "YENİ TARLA", lbl_name: "TARLA ADI", lbl_area: "ALAN (M²)", lbl_plant: "EKİM TARİHİ", btn_save: "KAYDET",
+                tab_overview: "ÖZET", tab_gallery: "GALERİ", tab_settings: "AYARLAR", tab_season: "SEZON",
+                lbl_stock: "MEVCUT STOK", sec_gen: "GENEL BİLGİLER", sec_rent: "KİRA BİLGİLERİ",
+                lbl_rent_start: "BAŞLANGIÇ", lbl_duration: "SÜRE (YIL)", lbl_cost: "BEDEL",
+                btn_update: "GÜNCELLE", btn_delete: "TARLAYI SİL", btn_action: "İŞLEM EKLE", btn_detail: "DETAYLARI GÖR",
+                harvest_title: "STOK HAREKETİ", lbl_amount: "MİKTAR (KG)", lbl_date: "TARİH", btn_confirm: "ONAYLA",
+                seed_title: "TOHUM STOĞU", status_ready: "HASAT ZAMANI!", status_grow: "GELİŞİM SÜRECİNDE", status_empty: "BOŞ ARAZİ", days: "GÜN", recent_act: "SON HAREKETLER",
+                full_screen: "TAM EKRAN ⤢", history_title: "İŞLEM GEÇMİŞİ",
+                err_date: "HATA: Ekim yapılmamış tarlaya stok girilemez!", confirm_del: "Silmek istediğine emin misin?",
+                btn_undo: "GERİ", btn_add_point: "NOKTA EKLE", btn_finish: "BİTİR",
+                lbl_is_rented: "Bu Arazi Kiralık mı?",
+                ph_name: "Adı Girin", ph_area: "Alan (m²)", ph_year: "Yıl", btn_add_media: "+ MEDYA EKLE", toast_saved: "Kaydedildi",
+                menu_emp: "PERSONEL", menu_log: "BİLDİRİM", menu_anal: "ANALİZ", menu_cash: "KASA",
+                btn_add_emp: "YENİ PERSONEL", lbl_wage: "Günlük Yevmiye (IDR)", lbl_balance: "Toplam Alacak",
+                cash_title: "Kasa Defteri", total_balance: "TOPLAM BAKİYE", btn_add_tx: "+ İŞLEM EKLE", tx_in: "GELİR", tx_out: "GİDER", lbl_desc: "Açıklama / Not",
+                btn_attendance: "YOKLAMA", btn_pay: "ÖDEME YAP", btn_logout: "ÇIKIŞ YAP", btn_monthly: "AYLIK ÇİZELGE",
+                anal_total: "TOPLAM HASAT", anal_first: "İlk Giriş", anal_yield: "Dönüm Verimi", anal_daily: "Günlük Ort.", planted_days: "Gündür Ekili",
+                msg_del_media: "Medyayı silmek istiyor musunuz?", msg_del_emp: "Bu personeli silmek istiyor musunuz?", msg_del_tx: "Bu kasa işlemini silmek istiyor musunuz?", msg_del_field: "Bu tarlayı silmek istiyor musunuz?", msg_req_info: "Lütfen bilgileri eksiksiz giriniz!", msg_req_field: "İsim ve Alan zorunludur!", msg_req_rent: "Kiralama bilgilerini giriniz!", msg_video_size: "Video boyutu maksimum 15MB olabilir!", msg_out_of_bounds: "Lombok adasında değilsiniz, konum yüklenemez!", lbl_amount_idr: "Tutar (IDR)", lbl_start_date: "İşe Başlama",
+                filter_all: "Tümü", filter_cash: "Kasa", filter_emp: "Personel", filter_field: "Tarla", filter_stock: "Stok",
+                no_record: "Kayıt yok.", no_emp: "Personel yok.", cancel_pay: "Bu ödemeyi iptal etmek istiyor musunuz? (Para kasaya iade edilir)",
+                work: "Çalışma", payment: "Ödeme", salary_adv: "Maaş/Avans", entry: "Giriş", came: "geldi.", no_one_came: "Kimse gelmedi.",
+                emp_pay: "Personele Ödeme", cash_out_emp: "Kasa Çıkışı (Personel)", att_saved: "Yoklama Kaydedildi",
+                new_emp: "Yeni Personel Eklendi", new_field: "Yeni Tarla Eklendi", field_updated: "Tarla Ayarları Güncellendi",
+                stock_updated: "Stok Güncellendi", harvest_added: "Hasat Eklendi", stock_deleted: "Stok Silindi", field_deleted: "Tarla Silindi",
+                cash_tx: "Kasa İşlemi", cash_del: "Kasa İşlemi İptali", media_deleted: "Medya Silindi", media_added: "Medya Eklendi", seed_updated: "Tohum Stoğu Güncellendi", login_desc: "Lütfen şifrenizi giriniz.", login_err: "Hatalı Şifre!",
+                btn_end_season: "HASADI BİTİR", curr_season: "Mevcut Sezon", past_seasons: "GEÇMİŞ SEZONLAR", season_start: "Başlangıç:", msg_end_season: "Bu sezonu bitirip tarlayı boşaltmak istediğinize emin misiniz?", season_finished: "Hasat Sezonu Bitirildi",
+                btn_start_season: "YENİ SEZON BAŞLAT", pop_start_season_title: "Ekim Yap / Sezon Başlat",
+                no_active_season: "Aktif sezon bulunmuyor.", past_season_detail: "Sezon Özeti", harvest_history: "HASAT GEÇMİŞİ", season_end: "Bitiş:",
+                months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+            },
+            id: {
+                total_okra: "TOTAL OKRA", total_seed: "STOK BENIH", list_title: "DAFTAR LAHAN", d_area: "TOTAL AREA", d_ready: "SIAP PANEN",
+                new_title: "LAHAN BARU", lbl_name: "NAMA LAHAN", lbl_area: "LUAS (M²)", lbl_plant: "TGL TANAM", btn_save: "SIMPAN",
+                tab_overview: "STATUS", tab_gallery: "GALERI", tab_settings: "PENGATURAN", tab_season: "MUSIM",
+                lbl_stock: "STOK SAAT INI", sec_gen: "INFO UMUM", sec_rent: "INFO SEWA",
+                lbl_rent_start: "MULAI", lbl_duration: "DURASI (THN)", lbl_cost: "BIAYA",
+                btn_update: "PERBARUI", btn_delete: "HAPUS LAHAN", btn_action: "TAMBAH TRANSAKSI", btn_detail: "LIHAT DETAIL",
+                harvest_title: "TRANSAKSI STOK", lbl_amount: "JUMLAH (KG)", lbl_date: "TANGGAL", btn_confirm: "KONFIRMASI",
+                seed_title: "EDIT BENIH", status_ready: "SIAP PANEN!", status_grow: "SEDANG TUMBUH", status_empty: "LAHAN KOSONG", days: "HARI", recent_act: "RIWAYAT TERAKHIR",
+                full_screen: "LAYAR PENUH ⤢", history_title: "RIWAYAT TRANSAKSI",
+                err_date: "ERROR: Tidak bisa input stok pada lahan kosong!", confirm_del: "Apakah Anda yakin ingin menghapus?",
+                btn_undo: "KEMBALI", btn_add_point: "TAMBAH TITIK", btn_finish: "SELESAI",
+                lbl_is_rented: "Lahan Sewaan?",
+                ph_name: "Masukkan Nama", ph_area: "Luas (m²)", ph_year: "Tahun", btn_add_media: "+ TAMBAH MEDIA", toast_saved: "Disimpan",
+                menu_emp: "KARYAWAN", menu_log: "NOTIFIKASI", menu_anal: "ANALISIS", menu_cash: "KAS",
+                btn_add_emp: "KARYAWAN BARU", lbl_wage: "Upah Harian (IDR)", lbl_balance: "Total Saldo",
+                cash_title: "Buku Kas", total_balance: "TOTAL SALDO", btn_add_tx: "+ TAMBAH TRANSAKSI", tx_in: "PEMASUKAN", tx_out: "PENGELUARAN", lbl_desc: "Deskripsi / Catatan",
+                btn_attendance: "ABSENSI", btn_pay: "PEMBAYARAN", btn_logout: "KELUAR", btn_monthly: "LAPORAN BULANAN",
+                anal_total: "TOTAL PANEN", anal_first: "Entri Pertama", anal_yield: "Hasil Per Are", anal_daily: "Rata-rata Harian", planted_days: "Hari Ditanam",
+                msg_del_media: "Hapus media ini?", msg_del_emp: "Hapus karyawan ini?", msg_del_tx: "Hapus transaksi kas ini?", msg_del_field: "Hapus lahan ini?", msg_req_info: "Harap masukkan semua informasi!", msg_req_field: "Nama dan Luas wajib diisi!", msg_req_rent: "Masukkan informasi sewa!", msg_video_size: "Ukuran video maksimal 15MB!", msg_out_of_bounds: "Anda tidak berada di Pulau Lombok, lokasi tidak dapat dimuat!", lbl_amount_idr: "Jumlah (IDR)", lbl_start_date: "Mulai Bekerja",
+                filter_all: "Semua", filter_cash: "Kas", filter_emp: "Karyawan", filter_field: "Lahan", filter_stock: "Stok",
+                no_record: "Tidak ada catatan.", no_emp: "Tidak ada karyawan.", cancel_pay: "Batal pembayaran ini? (Dana kembali ke kas)",
+                work: "Bekerja", payment: "Pembayaran", salary_adv: "Gaji/Kasbon", entry: "Masuk", came: "hadir.", no_one_came: "Tidak ada yang hadir.",
+                emp_pay: "Pembayaran Karyawan", cash_out_emp: "Pengeluaran Kas (Karyawan)", att_saved: "Absensi Disimpan",
+                new_emp: "Karyawan Baru", new_field: "Lahan Baru Ditambahkan", field_updated: "Lahan Diperbarui",
+                stock_updated: "Stok Diperbarui", harvest_added: "Panen Ditambahkan", stock_deleted: "Stok Dihapus", field_deleted: "Lahan Dihapus",
+                cash_tx: "Transaksi Kas", cash_del: "Transaksi Kas Dibatalkan", media_deleted: "Media Dihapus", media_added: "Media Ditambahkan", seed_updated: "Stok Benih Diperbarui", login_desc: "Silakan masukkan kata sandi.", login_err: "Kata Sandi Salah!",
+                btn_end_season: "SELESAI PANEN", curr_season: "Musim Saat Ini", past_seasons: "MUSIM LALU", season_start: "Mulai:", msg_end_season: "Apakah Anda yakin ingin menyelesaikan musim ini dan mengosongkan lahan?", season_finished: "Musim Panen Selesai",
+                btn_start_season: "MULAI MUSIM BARU", pop_start_season_title: "Tanam / Mulai Musim",
+                no_active_season: "Tidak ada musim aktif.", past_season_detail: "Ringkasan Musim", harvest_history: "RIWAYAT PANEN", season_end: "Selesai:",
+                months: ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+            }
+        };
+
+        const LOMBOK_BOUNDS = [[-9.15, 115.80], [-8.00, 116.90]];
+        const LOMBOK_BOUNDS_OBJ = L.latLngBounds(L.latLng(-9.15, 115.80), L.latLng(-8.00, 116.90));
+
+        let state = { lang: 'tr', fields: [], harvests: [], seeds: 0, logs: [], employees: [], cashBook: [] };
+        let map, drawnItems, tempLayer, activeFieldId, currentPhotoIndex = 0;
+        let layersMap = {};
+        let editingHarvestId = null;
+        let isDrawing = false, drawPoints = [], drawPolyLine = null, drawPolygon = null, drawMarkers = [];
+        let userLocationMarker = null;
+        let activeEmpId = null;
+        let cashMode = 'in';
+
+        function getLombokTime() {
+            let d = new Date();
+            let formatterDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' });
+            let formatterFull = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Asia/Makassar', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return { isoDate: formatterDate.format(d), full: formatterFull.format(d).replace(',', '') };
+        }
+
+        window.onload = function () {
+            setTimeout(() => document.getElementById('loader').style.opacity = 0, 500);
+            setTimeout(() => document.getElementById('loader').style.display = 'none', 1000);
+
+            const sidebar = document.getElementById('sidebar');
+            let touchStartX = 0;
+            sidebar.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX);
+            sidebar.addEventListener('touchend', e => { if (touchStartX - e.changedTouches[0].screenX > 50) toggleSidebar(); });
+
+            if (localStorage.getItem('tarik_login') === 'true') showApp();
+            else document.getElementById('loginScreen').style.display = 'flex';
+        };
+
+        function formatInput(el) {
+            let val = el.value.replace(/\D/g, '');
+            if (val === '') { el.value = ''; return; }
+            el.value = new Intl.NumberFormat('tr-TR').format(parseInt(val));
+        }
+        function cleanNumber(str) {
+            if (typeof str === 'number') return str;
+            if (!str) return 0;
+            return parseInt(str.toString().replace(/\./g, '')) || 0;
+        }
+        function formatNumber(num) {
+            if (!num && num !== 0) return "0";
+            return new Intl.NumberFormat('tr-TR').format(num);
+        }
+
+        // --- GİRİŞ / ÇIKIŞ ---
+        function checkLogin() {
+            var pass = document.getElementById('passInput').value;
+            if (pass === "yoneticisifre") {
+                localStorage.setItem('tarik_login', 'true'); localStorage.setItem('tarik_user', 'Yönetici'); showApp();
+            } else if (pass === "donytarik") {
+                localStorage.setItem('tarik_login', 'true'); localStorage.setItem('tarik_user', 'Dony'); showApp();
+            } else { document.getElementById('loginErr').style.display = 'block'; }
+        }
+
+        function logout() { localStorage.removeItem('tarik_login'); localStorage.removeItem('tarik_user'); location.reload(); }
+
+        function showApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            initMap();
+            if (db) loadDataFromFirebase();
+        }
+
+        function loadDataFromFirebase() {
+            db.ref('/').on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    state.fields = data.fields || []; state.harvests = data.harvests || []; state.seeds = data.seeds || 0;
+                    state.logs = data.logs || []; state.employees = data.employees || []; state.cashBook = data.cashBook || [];
+                    state.lang = localStorage.getItem('tf_lang') || 'tr';
+                    refreshUI(); setLang(state.lang);
+
+                    if (document.getElementById('modalEmpDetail').style.display === 'flex' && activeEmpId) openEmployeeDetail(activeEmpId);
+                    if (document.getElementById('modalCash').style.display === 'flex') renderCashBook();
+                    if (document.getElementById('modalLogs').style.display === 'flex') {
+                        var activeFilterBtn = document.querySelector('.log-filter-btn.active');
+                        var activeFilter = activeFilterBtn ? activeFilterBtn.id.replace('lf-', '') : 'all';
+                        renderLogs(activeFilter);
+                    }
+                    if (document.getElementById('modalMonthly').style.display === 'flex') renderMonthlyAttendance();
+                }
+            });
+        }
+
+        function addLog(msg, category = 'system') {
+            const time = getLombokTime().full; const user = localStorage.getItem('tarik_user') || 'Bilinmiyor';
+            if (!state.logs) state.logs = [];
+            state.logs.unshift({ id: Date.now(), time: time, user: user, msg: msg, category: category });
+            if (state.logs.length > 200) state.logs.pop();
+            save();
+        }
+
+        function showToast(msg) { Toastify({ text: msg, duration: 3000, gravity: "bottom", position: "center", style: { background: "#2c3e50", borderRadius: "10px" } }).showToast(); }
+
+        function save() { if (db) db.ref('/').update({ fields: state.fields, harvests: state.harvests, seeds: state.seeds, logs: state.logs, employees: state.employees, cashBook: state.cashBook }).catch(e => console.log(e)); }
+
+        function initMap() {
+            map = L.map('map', { zoomControl: false, maxBounds: LOMBOK_BOUNDS, minZoom: 10, maxZoom: 22 }).setView([-8.65, 116.32], 11);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 22, maxNativeZoom: 19 }).addTo(map);
+            var geocoder = L.Control.Geocoder.nominatim({ geocodingQueryParams: { viewbox: '115.81,-8.87,116.68,-8.22', bounded: 1 } });
+            L.Control.geocoder({ defaultMarkGeocode: true, position: 'topright', placeholder: 'Ara (Lombok)...', geocoder: geocoder }).on('markgeocode', function (e) { map.flyToBounds(e.geocode.bbox, { maxZoom: 19 }); }).addTo(map);
+            drawnItems = new L.FeatureGroup(); map.addLayer(drawnItems);
+        }
+
+        function locateUser() {
+            map.locate({ setView: false, maxZoom: 19 });
+            map.on('locationfound', function (e) {
+                if (!LOMBOK_BOUNDS_OBJ.contains(e.latlng)) { alert(dict[state.lang].msg_out_of_bounds); return; }
+                if (userLocationMarker) map.removeLayer(userLocationMarker);
+                userLocationMarker = L.marker(e.latlng).addTo(map).bindPopup("Siz").openPopup();
+                map.flyTo(e.latlng, 18);
+            });
+        }
+
+        // --- DRAWING ---
+        function startDrawing() { isDrawing = true; drawPoints = []; document.getElementById('drawingUI').style.display = 'block'; document.querySelector('.fab-add').style.display = 'none'; document.querySelector('.menu-btn').style.display = 'none'; closePreview(); closeAll(); }
+        function addPoint() { var center = map.getCenter(); drawPoints.push(center); var marker = L.circleMarker(center, { color: 'white', radius: 5, fillOpacity: 1 }).addTo(map); drawMarkers.push(marker); if (drawPolyLine) map.removeLayer(drawPolyLine); if (drawPolygon) map.removeLayer(drawPolygon); drawPolyLine = L.polyline(drawPoints, { color: '#f1c40f', weight: 3 }).addTo(map); if (drawPoints.length > 2) drawPolygon = L.polygon(drawPoints, { color: '#f1c40f', fillOpacity: 0.3, stroke: false }).addTo(map); }
+        function undoPoint() { if (drawPoints.length > 0) { drawPoints.pop(); var lastMarker = drawMarkers.pop(); if (lastMarker) map.removeLayer(lastMarker); if (drawPolyLine) map.removeLayer(drawPolyLine); if (drawPolygon) map.removeLayer(drawPolygon); if (drawPoints.length > 0) { drawPolyLine = L.polyline(drawPoints, { color: '#f1c40f', weight: 3 }).addTo(map); if (drawPoints.length > 2) drawPolygon = L.polygon(drawPoints, { color: '#f1c40f', fillOpacity: 0.3, stroke: false }).addTo(map); } } }
+        function cancelDrawing() { isDrawing = false; drawPoints = []; if (drawPolyLine) map.removeLayer(drawPolyLine); if (drawPolygon) map.removeLayer(drawPolygon); drawMarkers.forEach(m => map.removeLayer(m)); drawMarkers = []; document.getElementById('drawingUI').style.display = 'none'; document.querySelector('.fab-add').style.display = 'flex'; document.querySelector('.menu-btn').style.display = 'flex'; }
+
+        function finishDrawing() {
+            if (drawPoints.length < 3) return alert("En az 3 nokta gerekli!");
+            var latlngs = drawPoints.map(p => [p.lat, p.lng]);
+            tempLayer = L.polygon(latlngs);
+            document.getElementById('nArea').value = ""; document.getElementById('nName').value = "";
+            document.getElementById('nIsRented').checked = false;
+            toggleRentFields();
+            openPopup('popNew'); cancelDrawing();
+        }
+
+        function toggleRentFields() { var isRented = document.getElementById('nIsRented').checked; document.getElementById('newRentFields').style.display = isRented ? 'block' : 'none'; }
+
+        function saveNewField() {
+            var n = document.getElementById('nName').value;
+            var a = cleanNumber(document.getElementById('nArea').value);
+            var isRented = document.getElementById('nIsRented').checked;
+
+            if (!n || !a) return alert(dict[state.lang].msg_req_field);
+            if (isRented && (!document.getElementById('nRentStart').value || !document.getElementById('nRentDur').value)) return alert(dict[state.lang].msg_req_rent);
+
+            var f = { id: Date.now(), name: n, area: a, date: "", geo: tempLayer.toGeoJSON().geometry, photos: [], seasons: [], rentInfo: isRented ? { start: document.getElementById('nRentStart').value, duration: document.getElementById('nRentDur').value } : null };
+            state.fields = state.fields ? [...state.fields, f] : [f];
+
+            addLog(dict[state.lang].new_field + ": " + n + " (" + formatNumber(a) + " m²)", "field");
+            save(); refreshUI(); closeAll();
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('active'); if (document.getElementById('sidebar').classList.contains('open')) closePreview(); }
+
+        function selectField(id) {
+            activeFieldId = id;
+            var f = state.fields.find(x => x.id === id);
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            for (let key in layersMap) if (layersMap[key]._path) layersMap[key]._path.classList.remove('selected-poly');
+            if (layersMap[id] && layersMap[id]._path) layersMap[id]._path.classList.add('selected-poly');
+
+            document.getElementById('pTitle').innerText = f.name;
+            document.getElementById('pArea').innerText = formatNumber(f.area);
+            document.getElementById('pStock').innerText = formatNumber(getCurrentStock(id));
+            document.getElementById('previewBar').classList.add('active');
+
+            var l = L.geoJSON(f.geo);
+            var isDesktop = window.innerWidth >= 769;
+            var padLeft = isDesktop ? 50 : 50; var padRight = isDesktop ? 350 : 50; var padBottom = isDesktop ? 50 : 200;
+            map.flyToBounds(l.getBounds(), { paddingTopLeft: [padLeft, 50], paddingBottomRight: [padRight, padBottom], maxZoom: 19 });
+        }
+
+        // --- STOK (AKTİF SEZONA GÖRE) ---
+        function getCurrentStock(fid) {
+            var f = state.fields.find(x => x.id === fid);
+            if (!f || !f.date) return 0;
+            return (state.harvests || []).filter(x => x.fid === fid && x.date >= f.date).reduce((a, b) => a + parseFloat(b.amt), 0);
+        }
+
+        function getStockAllTime(fid) {
+            return (state.harvests || []).filter(x => x.fid === fid).reduce((a, b) => a + parseFloat(b.amt), 0);
+        }
+
+        function refreshUI() {
+            drawnItems.clearLayers(); layersMap = {};
+            var list = document.getElementById('field-list'); list.innerHTML = "";
+            var totalArea = 0; var readyCount = 0; var t = dict[state.lang];
+
+            if (!state.fields) state.fields = [];
+            let sortedFields = [...state.fields].sort((a, b) => {
+                let daysA = a.date ? calcDays(a.date) : -1;
+                let daysB = b.date ? calcDays(b.date) : -1;
+                return daysB - daysA;
+            });
+
+            sortedFields.forEach(f => {
+                var l = L.geoJSON(f.geo).addTo(drawnItems);
+                layersMap[f.id] = l;
+                var isPlanted = f.date && f.date !== "";
+                var days = isPlanted ? calcDays(f.date) : 0;
+                var color = isPlanted ? '#27ae60' : '#8d6e63';
+                l.setStyle({ color: '#fff', fillColor: color, fillOpacity: 0.6, weight: 2 });
+                l.on('click', function () { selectField(f.id); });
+
+                var statusText = isPlanted ? `${days} ${t.planted_days}` : t.status_empty;
+                var item = document.createElement('div');
+                item.className = `field-item ${isPlanted ? 'status-planted' : 'status-empty'}`;
+                item.innerHTML = `
+                        <div style="font-weight:bold; color:#333; font-size:15px; display:flex; justify-content:space-between;">
+                            ${f.name}
+                            <span style="font-size:11px; background:#eee; padding:2px 6px; border-radius:5px; color:#555;">${statusText}</span>
+                        </div>
+                        <div style="font-size:12px; color:#777; margin-top:5px;">${formatNumber(f.area)} m² | Stok: ${formatNumber(getCurrentStock(f.id))} Kg</div>
+                    `;
+                item.onclick = function () { selectField(f.id); };
+                list.appendChild(item);
+                totalArea += parseInt(f.area || 0);
+                if (isPlanted) readyCount++;
+            });
+            document.getElementById('dTotalArea').innerText = formatNumber((totalArea / 1000).toFixed(1));
+            document.getElementById('dReadyCount').innerText = readyCount;
+            document.getElementById('globOkra').innerText = formatNumber((state.harvests || []).reduce((a, b) => a + parseFloat(b.amt), 0));
+            document.getElementById('globSeed').innerText = formatNumber(state.seeds || 0);
+        }
+
+        // --- SEZON MANTIĞI & ÖZET EKRANI ---
+        function renderSeasonTab(f) {
+            var t = dict[state.lang];
+            var csCard = document.getElementById('currSeasonCard');
+            var emptyCard = document.getElementById('emptySeasonCard');
+
+            if (f.date && f.date !== "") {
+                emptyCard.style.display = 'none';
+                csCard.style.display = 'block';
+                document.getElementById('csStart').innerText = f.date;
+                document.getElementById('csTotal').innerText = formatNumber(getCurrentStock(f.id)) + " Kg";
+            } else {
+                csCard.style.display = 'none';
+                emptyCard.style.display = 'block';
+            }
+
+            var list = document.getElementById('pastSeasonsList'); list.innerHTML = "";
+            if (!f.seasons || f.seasons.length === 0) {
+                list.innerHTML = `<div style="text-align:center; padding:15px; color:#ccc;">${t.no_record}</div>`;
+            } else {
+                var sorted = [...f.seasons].sort((a, b) => new Date(b.end) - new Date(a.end));
+                sorted.forEach((s, idx) => {
+                    var d = document.createElement('div'); d.className = "trans-item season-card";
+                    d.onclick = function () { showPastSeason(f.id, s); };
+                    d.innerHTML = `
+                            <div style="flex:1">
+                                <div style="font-weight:bold; color:#2c3e50;">${formatNumber(s.total)} Kg</div>
+                                <div style="font-size:11px; color:#999;">${s.start} - ${s.end}</div>
+                            </div>
+                            <div style="color:#ccc;"><i class="fas fa-chevron-right"></i></div>
+                        `;
+                    list.appendChild(d);
+                });
+            }
+        }
+
+        function showPastSeason(fid, s) {
+            var f = state.fields.find(x => x.id === fid);
+            var t = dict[state.lang];
+            var area = parseFloat(f.area) || 0;
+            var yieldPerD = area > 0 ? (s.total / area) * 1000 : 0;
+
+            var harvests = (state.harvests || []).filter(x => x.fid === fid && x.date >= s.start && x.date <= s.end).sort((a, b) => b.id - a.id);
+
+            var hList = "";
+            harvests.forEach(x => {
+                hList += `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee; font-size:13px;">
+                        <span>${x.date}</span><span style="color:#27ae60; font-weight:bold;">+${formatNumber(x.amt)} Kg</span>
+                    </div>`;
+            });
+            if (hList === "") hList = `<div style="color:#ccc; text-align:center; padding:10px;">${t.no_record}</div>`;
+
+            document.getElementById('psDetailContent').innerHTML = `
+                    <div style="margin-bottom:15px; background:#f9f9f9; padding:10px; border-radius:8px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span style="color:#777;">${t.season_start}</span> <b>${s.start}</b></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span style="color:#777;">${t.season_end}</span> <b>${s.end}</b></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span style="color:#777;">${t.anal_total}:</span> <b style="color:#27ae60;">${formatNumber(s.total)} Kg</b></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#777;">${t.anal_yield}:</span> <b>${formatNumber(yieldPerD.toFixed(1))} Kg</b></div>
+                    </div>
+                    <div style="font-weight:bold; font-size:12px; color:#2c3e50; margin-bottom:10px;">${t.harvest_history}</div>
+                    <div style="max-height:150px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:10px;">
+                        ${hList}
+                    </div>
+                `;
+
+            openPopup('popPastSeason');
+        }
+
+        function openStartSeasonPopup() {
+            document.getElementById('newSeasonDate').value = getLombokTime().isoDate;
+            openPopup('popStartSeason');
+        }
+
+        function saveNewSeason() {
+            var dateVal = document.getElementById('newSeasonDate').value;
+            if (!dateVal) return;
+            var f = state.fields.find(x => x.id === activeFieldId);
+            f.date = dateVal;
+
+            addLog((state.lang === 'tr' ? "Yeni sezon başladı: " : "Musim baru dimulai: ") + f.name, "field");
+            save(); refreshUI(); openDetail(activeFieldId);
+            document.getElementById('popStartSeason').style.display = 'none';
+        }
+
+        function endCurrentSeason() {
+            var t = dict[state.lang];
+            if (!confirm(t.msg_end_season)) return;
+            var f = state.fields.find(x => x.id === activeFieldId);
+            if (!f || !f.date) return;
+
+            var cTotal = getCurrentStock(f.id);
+            var season = { start: f.date, end: getLombokTime().isoDate, total: cTotal };
+
+            if (!f.seasons) f.seasons = [];
+            f.seasons.push(season);
+            f.date = ""; // Boş arazi yap
+
+            addLog(t.season_finished + ": " + f.name + " (" + formatNumber(cTotal) + " Kg)", "field");
+            save(); refreshUI(); openDetail(activeFieldId);
+        }
+
+        function openDetail(id) {
+            activeFieldId = id;
+            var f = state.fields.find(x => x.id === id);
+            var t = dict[state.lang];
+
+            document.getElementById('dTitle').innerText = f.name;
+            document.getElementById('dArea').innerText = formatNumber(f.area);
+            document.getElementById('dStock').innerText = formatNumber(getCurrentStock(id));
+
+            var isPlanted = f.date && f.date !== "";
+            var days = isPlanted ? calcDays(f.date) : 0;
+
+            if (!isPlanted) {
+                document.getElementById('dStatus').innerText = t.status_empty;
+                document.getElementById('dStatus').style.color = "#8d6e63";
+                document.getElementById('btnHarvestAdd').style.display = 'none'; // Boş arazide stok girilmez
+            } else {
+                document.getElementById('dStatus').innerText = days + " " + t.planted_days;
+                document.getElementById('dStatus').style.color = "#27ae60";
+                document.getElementById('btnHarvestAdd').style.display = 'flex';
+            }
+
+            document.getElementById('sName').value = f.name;
+            document.getElementById('sArea').value = formatNumber(f.area);
+
+            if (f.rentInfo) {
+                document.getElementById('sRentStart').value = f.rentInfo.start || "";
+                document.getElementById('sRentDur').value = f.rentInfo.duration || "";
+                document.getElementById('sRentCost').value = formatNumber(f.rentInfo.cost || 0);
+            } else {
+                document.getElementById('sRentStart').value = "";
+                document.getElementById('sRentDur').value = "";
+                document.getElementById('sRentCost').value = "";
+            }
+
+            loadTrans(id); loadGallery(f); renderSeasonTab(f);
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('modalDetail').style.display = 'flex';
+        }
+
+        function saveSettings() {
+            var f = state.fields.find(x => x.id === activeFieldId); if (!f) return;
+            var oldName = f.name;
+            f.name = document.getElementById('sName').value;
+            f.area = cleanNumber(document.getElementById('sArea').value);
+
+            if (!f.rentInfo) f.rentInfo = {};
+            f.rentInfo.start = document.getElementById('sRentStart').value;
+            f.rentInfo.duration = document.getElementById('sRentDur').value;
+            f.rentInfo.cost = cleanNumber(document.getElementById('sRentCost').value);
+
+            addLog(dict[state.lang].field_updated + ": " + oldName + " -> " + f.name, "field");
+            save(); refreshUI();
+            document.getElementById('dTitle').innerText = f.name;
+            showToast(dict[state.lang].toast_saved);
+        }
+
+        // --- STOK ---
+        function openHarvestPopup(editId = null) {
+            var f = state.fields.find(x => x.id === activeFieldId);
+            if (!f.date) return alert(dict[state.lang].err_date);
+            editingHarvestId = editId;
+            if (editId) {
+                var h = state.harvests.find(x => x.id === editId);
+                document.getElementById('hAmt').value = formatNumber(h.amt);
+                document.getElementById('hDate').value = h.date;
+            } else {
+                document.getElementById('hAmt').value = "";
+                document.getElementById('hDate').value = getLombokTime().isoDate;
+            }
+            openPopup('popHarvest');
+        }
+
+        function saveHarvest() {
+            var amt = cleanNumber(document.getElementById('hAmt').value); if (!amt) return;
+            var f = state.fields.find(x => x.id === activeFieldId);
+            var dateVal = document.getElementById('hDate').value;
+            var t = dict[state.lang];
+
+            if (editingHarvestId) {
+                var h = state.harvests.find(x => x.id === editingHarvestId);
+                if (h) {
+                    var oldAmt = h.amt;
+                    h.amt = amt;
+                    h.date = dateVal;
+                    addLog(t.stock_updated + " (" + f.name + "): " + formatNumber(oldAmt) + " kg -> " + formatNumber(amt) + " kg (" + dateVal + ")", "stock");
+                }
+            } else {
+                var h = { id: Date.now(), fid: activeFieldId, amt: amt, date: dateVal };
+                state.harvests = state.harvests ? [...state.harvests, h] : [h];
+                addLog(t.harvest_added + " (" + f.name + "): " + formatNumber(amt) + " kg (" + dateVal + ")", "stock");
+            }
+            save(); refreshUI(); openDetail(activeFieldId);
+            document.getElementById('popHarvest').style.display = 'none'; editingHarvestId = null;
+        }
+
+        function deleteHarvest(hid) {
+            if (confirm(dict[state.lang].confirm_del)) {
+                var h = state.harvests.find(x => x.id === hid);
+                var f = state.fields.find(x => x.id === activeFieldId);
+                addLog(dict[state.lang].stock_deleted + " (" + f.name + "): " + formatNumber(h.amt) + " kg (" + h.date + ")", "stock");
+                state.harvests = state.harvests.filter(x => x.id !== hid);
+                save(); loadTrans(activeFieldId); if (document.getElementById('modalFullHistory').style.display !== 'none') openFullHistory();
+                refreshUI(); document.getElementById('dStock').innerText = formatNumber(getCurrentStock(activeFieldId));
+                renderSeasonTab(f);
+            }
+        }
+
+        function deleteField() {
+            if (!confirm(dict[state.lang].msg_del_field)) return;
+            var f = state.fields.find(x => x.id === activeFieldId);
+            addLog(dict[state.lang].field_deleted + ": " + f.name, "field");
+            state.fields = state.fields.filter(x => x.id !== activeFieldId);
+            state.harvests = state.harvests.filter(x => x.fid !== activeFieldId);
+            save(); refreshUI(); closeAll();
+        }
+
+        function loadTrans(id) {
+            var f = state.fields.find(x => x.id === id);
+            var l = document.getElementById('transList'); l.innerHTML = "";
+            if (!f || !f.date) {
+                l.innerHTML = `<div style='text-align:center;color:#ccc;padding:10px'>${dict[state.lang].no_active_season}</div>`;
+                return;
+            }
+
+            // Sadece aktif sezonun hasatlarını getir
+            var all = (state.harvests || []).filter(x => x.fid === id && x.date >= f.date).sort((a, b) => b.id - a.id);
+            if (all.length === 0) l.innerHTML = `<div style='text-align:center;color:#ccc;padding:10px'>${dict[state.lang].no_record}</div>`;
+
+            all.forEach(x => {
+                var d = document.createElement('div'); d.className = "trans-item";
+                d.innerHTML = `<div style="flex:1"><span class="val-in">+${formatNumber(x.amt)} Kg</span><div style="font-size:11px;color:#999">${x.date}</div></div><div class="action-btns"><i class="fas fa-pen act-btn btn-edit" onclick="openHarvestPopup(${x.id})"></i><i class="fas fa-trash act-btn btn-del" onclick="deleteHarvest(${x.id})"></i></div>`;
+                l.appendChild(d);
+            });
+        }
+
+        // --- KASA (CASH BOOK) ---
+        function openCashBook() {
+            renderCashBook();
+            document.getElementById('modalCash').style.display = 'flex';
+        }
+
+        function renderCashBook() {
+            var list = document.getElementById('cashList'); list.innerHTML = "";
+            var total = 0;
+            if (!state.cashBook) state.cashBook = [];
+
+            state.cashBook.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            state.cashBook.forEach(tx => {
+                var amt = parseFloat(tx.amount);
+                if (tx.type === 'in') total += amt; else total -= amt;
+
+                var d = document.createElement('div'); d.className = "cash-row";
+                var tStr = tx.type === 'in' ? dict[state.lang].tx_in : dict[state.lang].tx_out;
+                d.innerHTML = `
+                        <div>
+                            <div style="font-weight:bold; color:#333;">${tx.desc}</div>
+                            <div class="cash-meta">${tx.date} - ${tStr}</div>
+                        </div>
+                        <div class="${tx.type === 'in' ? 'cash-in' : 'cash-out'}">
+                            ${tx.type === 'in' ? '+' : '-'}${formatNumber(amt)}
+                            ${!tx.isAuto ? `<i class="fas fa-trash" style="margin-left:10px; color:#ccc; cursor:pointer; font-size:12px;" onclick="deleteCashTx(${tx.id})"></i>` : ''}
+                        </div>
+                    `;
+                list.appendChild(d);
+            });
+            document.getElementById('cashTotal').innerText = formatNumber(total);
+        }
+
+        function openCashTxPopup() {
+            document.getElementById('ctxAmt').value = "";
+            document.getElementById('ctxDesc').value = "";
+            document.getElementById('ctxDate').value = getLombokTime().isoDate;
+            setCashMode('out');
+            openPopup('popCashTx');
+        }
+
+        function setCashMode(m) {
+            cashMode = m;
+            var t = dict[state.lang];
+            document.getElementById('btnCashIn').innerText = t.tx_in;
+            document.getElementById('btnCashOut').innerText = t.tx_out;
+            document.getElementById('btnCashIn').style.background = m == 'in' ? '#e8f5e9' : 'white';
+            document.getElementById('btnCashIn').style.color = m == 'in' ? '#27ae60' : '#ccc';
+            document.getElementById('btnCashOut').style.background = m == 'out' ? '#ffebee' : 'white';
+            document.getElementById('btnCashOut').style.color = m == 'out' ? '#e74c3c' : '#ccc';
+        }
+
+        function saveCashTx() {
+            var amt = cleanNumber(document.getElementById('ctxAmt').value);
+            var desc = document.getElementById('ctxDesc').value;
+            var date = document.getElementById('ctxDate').value;
+            var t = dict[state.lang];
+            if (!amt || !desc) return alert(t.msg_req_info);
+
+            var tx = { id: Date.now(), amount: amt, desc: desc, date: date, type: cashMode };
+            state.cashBook = state.cashBook ? [...state.cashBook, tx] : [tx];
+
+            var typeStr = cashMode === 'in' ? t.tx_in : t.tx_out;
+            addLog(t.cash_tx + ": " + date + " - " + desc + " -> " + typeStr + " (" + formatNumber(amt) + " IDR)", "cash");
+
+            save(); renderCashBook();
+            document.getElementById('popCashTx').style.display = 'none';
+        }
+
+        function deleteCashTx(id) {
+            var t = dict[state.lang];
+            if (confirm(t.msg_del_tx)) {
+                var tx = state.cashBook.find(x => x.id === id);
+                var typeStr = tx.type === 'in' ? t.tx_in : t.tx_out;
+                addLog(t.cash_del + ": " + tx.date + " - " + tx.desc + " -> " + typeStr + " (" + formatNumber(tx.amount) + " IDR)", "cash");
+
+                state.cashBook = state.cashBook.filter(x => x.id !== id);
+                save(); renderCashBook();
+            }
+        }
+
+        // --- ANALİZ ---
+        function openAnalysis() {
+            var cont = document.getElementById('analysisList'); cont.innerHTML = "";
+            var t = dict[state.lang];
+
+            var allHarvests = state.harvests || [];
+            var totalHarvest = allHarvests.reduce((a, b) => a + parseFloat(b.amt), 0);
+
+            allHarvests.sort((a, b) => new Date(a.date) - new Date(b.date));
+            var firstGlobalHarvest = allHarvests.length > 0 ? allHarvests[0].date : "-";
+
+            cont.innerHTML += `
+                    <div class="report-card" style="background:#2c3e50; color:white; text-align:center;">
+                        <div style="font-size:12px; opacity:0.8;">${t.anal_total}</div>
+                        <div style="font-size:24px; font-weight:bold;">${formatNumber(totalHarvest)} Kg</div>
+                        <div style="font-size:11px; margin-top:5px; opacity:0.6;">${t.anal_first}: ${firstGlobalHarvest}</div>
+                    </div>
+                `;
+
+            var stats = state.fields.map(f => {
+                var total = getStockAllTime(f.id);
+                var area = parseFloat(f.area);
+                var yieldPerD = area > 0 ? (total / area) * 1000 : 0;
+
+                var fieldHarvests = (state.harvests || []).filter(h => h.fid === f.id).sort((a, b) => new Date(a.date) - new Date(b.date));
+                var firstDate = fieldHarvests.length > 0 ? fieldHarvests[0].date : null;
+                var harvestDays = firstDate ? calcDays(firstDate) : 0;
+                if (harvestDays < 1 && total > 0) harvestDays = 1;
+                var dailyAvg = (total > 0 && harvestDays > 0) ? (total / harvestDays).toFixed(1) : 0;
+
+                var isPlanted = f.date && f.date !== "";
+                var pDays = isPlanted ? calcDays(f.date) : 0;
+
+                return { name: f.name, total: total, yield: yieldPerD, daily: dailyAvg, isPlanted: isPlanted, pDays: pDays };
+            });
+
+            stats.sort((a, b) => b.total - a.total);
+
+            stats.forEach(s => {
+                var statusStr = s.isPlanted ? `${s.pDays} ${t.planted_days}` : `<span style="color:#e74c3c">${t.status_empty}</span>`;
+
+                var d = document.createElement('div'); d.className = "report-card";
+                d.innerHTML = `
+                        <div class="report-header"><span>${s.name}</span></div>
+                        <div style="margin-bottom:8px; font-size:13px; border-bottom:1px solid #f5f5f5; padding-bottom:8px;">
+                            Durum: <b>${statusStr}</b>
+                        </div>
+                        <div class="report-stat"><span>${t.anal_total}:</span> <b>${formatNumber(s.total)} Kg</b></div>
+                        <div class="report-stat"><span>${t.anal_yield}:</span> <b>${formatNumber(s.yield.toFixed(1))} Kg</b></div>
+                        <div class="report-stat"><span>${t.anal_daily}:</span> <b>${formatNumber(s.daily)} Kg</b></div>
+                    `;
+                cont.appendChild(d);
+            });
+            document.getElementById('modalAnalysis').style.display = 'flex';
+        }
+
+        // --- PERSONEL SİSTEMİ ---
+        function openEmployees() {
+            renderEmployees();
+            document.getElementById('modalEmployees').style.display = 'flex';
+        }
+
+        function renderEmployees() {
+            var list = document.getElementById('employeeList'); list.innerHTML = "";
+            var t = dict[state.lang];
+            if (!state.employees || state.employees.length === 0) { list.innerHTML = `<div style='padding:20px;text-align:center;'>${t.no_emp}</div>`; return; }
+
+            state.employees.forEach(e => {
+                var totalAccrued = 0;
+                if (e.attendance) {
+                    Object.keys(e.attendance).forEach(dateKey => {
+                        if (e.attendance[dateKey]) totalAccrued += parseFloat(e.wage);
+                    });
+                }
+                var totalPaid = 0;
+                if (e.payments) {
+                    e.payments.forEach(p => totalPaid += parseFloat(p.amount));
+                }
+                var balance = totalAccrued - totalPaid;
+
+                var d = document.createElement('div'); d.className = "emp-card";
+                d.onclick = function () { openEmployeeDetail(e.id); };
+                d.innerHTML = `
+                        <div class="emp-info">
+                            <div class="emp-name">${e.name}</div>
+                            <div class="emp-sub"><span class="t-entry">${t.entry}</span>: ${e.startDate || '-'}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="emp-balance ${balance > 0 ? 'pos' : 'neg'}">${formatNumber(balance)}</div>
+                            <div style="font-size:10px; color:#999;" class="t-lbl_balance">${t.lbl_balance}</div>
+                        </div>
+                    `;
+                list.appendChild(d);
+            });
+        }
+
+        function openNewEmpPopup() {
+            document.getElementById('empName').value = "";
+            document.getElementById('empWage').value = "";
+            document.getElementById('empStart').value = getLombokTime().isoDate;
+            openPopup('popNewEmp');
+        }
+
+        function saveNewEmployee() {
+            var n = document.getElementById('empName').value;
+            var w = cleanNumber(document.getElementById('empWage').value);
+            var d = document.getElementById('empStart').value;
+            var t = dict[state.lang];
+            if (!n || !w) return alert(t.msg_req_info);
+
+            var e = { id: Date.now(), name: n, wage: w, startDate: d, attendance: {}, payments: [] };
+            state.employees = state.employees ? [...state.employees, e] : [e];
+            addLog(t.new_emp + ": " + n + " (Yevmiye: " + formatNumber(w) + " IDR)", "emp");
+            save(); renderEmployees();
+            document.getElementById('popNewEmp').style.display = 'none';
+        }
+
+        function openEmployeeDetail(eid) {
+            activeEmpId = eid;
+            var e = state.employees.find(x => x.id === eid);
+            var t = dict[state.lang];
+            document.getElementById('detEmpName').innerText = e.name;
+            document.getElementById('detEmpStart').innerText = e.startDate || '-';
+            document.getElementById('detEmpWage').innerText = formatNumber(e.wage);
+
+            var totalAccrued = 0;
+            var totalPaid = 0;
+            var history = [];
+
+            if (e.attendance) {
+                Object.keys(e.attendance).forEach(dateKey => {
+                    if (e.attendance[dateKey]) {
+                        totalAccrued += parseFloat(e.wage);
+                        history.push({ type: 'work', id: dateKey, date: dateKey, amount: parseFloat(e.wage) });
+                    }
+                });
+            }
+            if (e.payments) {
+                e.payments.forEach(p => {
+                    totalPaid += parseFloat(p.amount);
+                    history.push({ type: 'pay', id: p.id, date: p.date, amount: parseFloat(p.amount), note: p.note });
+                });
+            }
+
+            var balance = totalAccrued - totalPaid;
+            var balEl = document.getElementById('detEmpBalance');
+            balEl.innerText = formatNumber(balance);
+            balEl.className = balance > 0 ? 'emp-balance pos' : 'emp-balance neg';
+
+            history.sort((a, b) => new Date(b.date) - new Date(a.date));
+            var list = document.getElementById('empHistoryList'); list.innerHTML = "";
+
+            history.forEach(h => {
+                var row = document.createElement('div'); row.className = "ledger-row";
+                if (h.type === 'work') {
+                    row.innerHTML = `<div style="flex:1"><div class="ledger-desc">${t.work}</div><div class="ledger-date">${h.date}</div></div><div class="ledger-amount amt-plus">+${formatNumber(h.amount)}</div>`;
+                } else {
+                    row.innerHTML = `<div style="flex:1"><div class="ledger-desc">${t.payment} ${h.note ? '(' + h.note + ')' : ''}</div><div class="ledger-date">${h.date}</div></div><div style="display:flex; align-items:center; gap:10px;"><div class="ledger-amount amt-minus">-${formatNumber(h.amount)}</div><i class="fas fa-trash act-btn btn-del" onclick="deletePayment(${e.id}, ${h.id}, event)"></i></div>`;
+                }
+                list.appendChild(row);
+            });
+
+            document.getElementById('modalEmpDetail').style.display = 'flex';
+        }
+
+        function openPaymentPopup() {
+            document.getElementById('payAmt').value = "";
+            document.getElementById('payNote').value = "";
+            document.getElementById('payDate').value = getLombokTime().isoDate;
+            openPopup('popPayment');
+        }
+
+        function savePayment() {
+            var amt = cleanNumber(document.getElementById('payAmt').value);
+            var note = document.getElementById('payNote').value;
+            var date = document.getElementById('payDate').value;
+            var t = dict[state.lang];
+            if (!amt) return;
+
+            var e = state.employees.find(x => x.id === activeEmpId);
+            if (!e.payments) e.payments = [];
+            var txId = Date.now();
+            e.payments.push({ id: txId, amount: amt, note: note, date: date });
+
+            // KASADAN DA DÜŞ
+            var cashDesc = t.salary_adv + ": " + e.name + (note ? " (" + note + ")" : "");
+            state.cashBook = state.cashBook ? [...state.cashBook] : [];
+            state.cashBook.push({ id: txId, amount: amt, desc: cashDesc, date: date, type: 'out', isAuto: true });
+
+            addLog(t.emp_pay + ": " + e.name + " - " + formatNumber(amt) + " IDR (" + note + ")", "emp");
+            addLog(t.cash_out_emp + ": " + formatNumber(amt) + " IDR", "cash");
+
+            save();
+            document.getElementById('popPayment').style.display = 'none';
+            openEmployeeDetail(activeEmpId);
+            renderEmployees();
+        }
+
+        function deletePayment(empId, paymentId, event) {
+            if (event) event.stopPropagation();
+            var t = dict[state.lang];
+            if (!confirm(t.cancel_pay)) return;
+
+            var e = state.employees.find(x => x.id === empId);
+            var p = e.payments.find(x => x.id === paymentId);
+
+            e.payments = e.payments.filter(x => x.id !== paymentId);
+            state.cashBook = state.cashBook.filter(x => x.id !== paymentId);
+
+            addLog("İptal (" + t.payment + "): " + e.name + " -> " + formatNumber(p.amount) + " IDR", "emp");
+
+            save();
+            openEmployeeDetail(empId);
+            renderEmployees();
+        }
+
+        function openAttendancePopup() {
+            var today = getLombokTime().isoDate;
+            document.getElementById('attDateDisplay').innerText = today;
+            var list = document.getElementById('attList'); list.innerHTML = "";
+            var t = dict[state.lang];
+
+            if (!state.employees || state.employees.length === 0) { list.innerHTML = `<div style='padding:20px;text-align:center;'>${t.no_emp}</div>`; }
+            else {
+                state.employees.forEach(e => {
+                    var isPresent = e.attendance && e.attendance[today];
+                    var div = document.createElement('div');
+                    div.style.padding = "15px"; div.style.borderBottom = "1px solid #eee"; div.style.display = "flex"; div.style.justifyContent = "space-between"; div.style.alignItems = "center"; div.style.background = "white";
+                    div.innerHTML = `
+                            <span style="font-weight:bold; color:#2c3e50;">${e.name}</span>
+                            <input type="checkbox" class="att-checkbox" id="att_${e.id}" ${isPresent ? 'checked' : ''}>
+                        `;
+                    list.appendChild(div);
+                });
+            }
+            document.getElementById('modalAttendance').style.display = 'flex';
+        }
+
+        function saveAttendance() {
+            var today = getLombokTime().isoDate;
+            var presentNames = [];
+            var t = dict[state.lang];
+
+            state.employees.forEach(e => {
+                var cb = document.getElementById('att_' + e.id);
+                if (cb) {
+                    if (!e.attendance) e.attendance = {};
+                    if (cb.checked) {
+                        e.attendance[today] = true;
+                        presentNames.push(e.name);
+                    } else {
+                        delete e.attendance[today];
+                    }
+                }
+            });
+
+            var logMsg = presentNames.length > 0 ? t.btn_attendance + " (" + today + "): " + presentNames.join(', ') + " " + t.came : t.btn_attendance + " (" + today + "): " + t.no_one_came;
+            addLog(logMsg, "emp");
+
+            save(); renderEmployees();
+            document.getElementById('modalAttendance').style.display = 'none';
+            showToast(t.att_saved);
+        }
+
+        // --- AYLIK ÇİZELGE (PUANTAJ) ---
+        function initMonthPicker() {
+            var ySel = document.getElementById('yearSelect');
+            if (ySel.options.length === 0) {
+                var cy = parseInt(getLombokTime().isoDate.split('-')[0]);
+                for (var i = cy - 2; i <= cy + 2; i++) {
+                    var opt = document.createElement('option'); opt.value = i; opt.innerText = i;
+                    if (i === cy) opt.selected = true;
+                    ySel.appendChild(opt);
+                }
+            }
+        }
+
+        function updateMonthOptions() {
+            var mSel = document.getElementById('monthSelect');
+            var currVal = mSel.value || (parseInt(getLombokTime().isoDate.split('-')[1]) - 1).toString();
+            mSel.innerHTML = "";
+            var mNames = dict[state.lang].months;
+            mNames.forEach((m, idx) => {
+                var opt = document.createElement('option'); opt.value = idx; opt.innerText = m;
+                if (idx.toString() === currVal) opt.selected = true;
+                mSel.appendChild(opt);
+            });
+        }
+
+        function openMonthlyAttendance() {
+            initMonthPicker();
+            updateMonthOptions();
+            renderMonthlyAttendance();
+            document.getElementById('modalMonthly').style.display = 'flex';
+        }
+
+        function renderMonthlyAttendance() {
+            var mSel = document.getElementById('monthSelect');
+            var ySel = document.getElementById('yearSelect');
+            if (!mSel.value || !ySel.value) return;
+
+            var year = parseInt(ySel.value);
+            var month = parseInt(mSel.value) + 1;
+            var daysInMonth = new Date(year, month, 0).getDate();
+            var monthStr = month.toString().padStart(2, '0');
+
+            var tableHTML = '<table class="att-table"><thead><tr><th class="sticky-col">İsim</th>';
+            for (let i = 1; i <= daysInMonth; i++) {
+                tableHTML += `<th>${i}</th>`;
+            }
+            tableHTML += '</tr></thead><tbody>';
+
+            (state.employees || []).forEach(e => {
+                tableHTML += `<tr><td class="sticky-col">${e.name}</td>`;
+                for (let i = 1; i <= daysInMonth; i++) {
+                    let dayStr = String(i).padStart(2, '0');
+                    let dateKey = `${year}-${monthStr}-${dayStr}`;
+                    let isPresent = e.attendance && e.attendance[dateKey];
+                    tableHTML += `<td>${isPresent ? '<span class="cell-x">X</span>' : ''}</td>`;
+                }
+                tableHTML += '</tr>';
+            });
+
+            tableHTML += '</tbody></table>';
+            document.getElementById('monthlyTableContainer').innerHTML = tableHTML;
+        }
+
+        function renderLogs(filter = 'all') {
+            document.querySelectorAll('.log-filter-btn').forEach(btn => btn.classList.remove('active'));
+            var btn = document.getElementById('lf-' + filter);
+            if (btn) btn.classList.add('active');
+
+            var cont = document.getElementById('logList'); cont.innerHTML = "";
+            var t = dict[state.lang];
+
+            var filteredLogs = state.logs || [];
+            if (filter !== 'all') {
+                filteredLogs = filteredLogs.filter(l => l.category === filter);
+            }
+
+            if (filteredLogs.length === 0) { cont.innerHTML = `<div style='padding:20px;text-align:center;'>${t.no_record}</div>`; }
+            else {
+                filteredLogs.forEach(l => {
+                    var d = document.createElement('div'); d.className = "log-item";
+                    d.innerHTML = `<span class="log-time">${l.time} - <span class="log-user">[${l.user}]</span></span>${l.msg}`;
+                    cont.appendChild(d);
+                });
+            }
+        }
+
+        function openLogs() {
+            renderLogs('all');
+            document.getElementById('modalLogs').style.display = 'flex';
+        }
+
+        function loadGallery(f) {
+            var g = document.getElementById('galGrid');
+            var btn = g.querySelector('.add-media-btn'); g.innerHTML = ''; if (btn) g.appendChild(btn);
+            if (f.photos) f.photos.forEach((p, idx) => {
+                var d = document.createElement('div'); d.className = 'photo-box';
+                var del = document.createElement('div'); del.className = 'delete-media-btn'; del.innerHTML = '<i class="fas fa-times"></i>';
+                del.onclick = function (e) { e.stopPropagation(); deleteMedia(idx); };
+                if (p.startsWith('data:video')) { d.innerHTML = `<video src="${p}#t=0.5" preload="metadata"></video><i class="fas fa-play-circle video-icon"></i>`; }
+                else { d.innerHTML = `<img src="${p}">`; }
+                d.appendChild(del); d.onclick = function () { openLightbox(idx) }; g.appendChild(d);
+            });
+        }
+
+        function deleteMedia(index) {
+            if (!confirm(dict[state.lang].msg_del_media)) return;
+            var f = state.fields.find(x => x.id === activeFieldId);
+            f.photos.splice(index, 1);
+            addLog(dict[state.lang].media_deleted + ": " + f.name, "field");
+            save(); loadGallery(f);
+        }
+
+        function uploadPhoto() {
+            var files = document.getElementById('fileInput').files;
+            if (files && files.length > 0) {
+                Array.from(files).forEach(file => {
+                    if (file.type.startsWith('video/') && file.size > 15 * 1024 * 1024) { alert(dict[state.lang].msg_video_size); return; }
+                    var r = new FileReader();
+                    r.readAsDataURL(file);
+                    r.onload = function (e) {
+                        if (file.type.startsWith('image/')) {
+                            var i = new Image(); i.src = e.target.result;
+                            i.onload = function () {
+                                var c = document.createElement('canvas'); var s = 800 / i.width; c.width = 800; c.height = i.height * s;
+                                c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+                                saveMedia(c.toDataURL('image/jpeg', 0.6));
+                            }
+                        } else { saveMedia(e.target.result); }
+                    }
+                });
+            }
+        }
+
+        function saveMedia(data) {
+            var f = state.fields.find(x => x.id === activeFieldId);
+            if (!f.photos) f.photos = []; f.photos.push(data);
+            addLog(dict[state.lang].media_added + ": " + f.name, "field");
+            save(); loadGallery(f);
+        }
+
+        function openLightbox(index) { currentPhotoIndex = index; document.getElementById('lightbox').style.display = 'flex'; showPhoto(index); }
+        function closeLightbox() { document.getElementById('lightbox').style.display = 'none'; document.getElementById('lbContentWrapper').innerHTML = ''; }
+        function showPhoto(index) {
+            var f = state.fields.find(x => x.id === activeFieldId);
+            if (!f || !f.photos || f.photos.length === 0) return;
+            if (index >= f.photos.length) currentPhotoIndex = 0; if (index < 0) currentPhotoIndex = f.photos.length - 1;
+            var src = f.photos[currentPhotoIndex];
+            var container = document.getElementById('lbContentWrapper'); container.innerHTML = '';
+            if (src.startsWith('data:video')) {
+                var vid = document.createElement('video'); vid.src = src; vid.controls = true; vid.className = 'lb-content'; vid.autoplay = true; container.appendChild(vid);
+            } else {
+                var img = document.createElement('img'); img.src = src; img.className = 'lb-content'; container.appendChild(img);
+            }
+            document.getElementById('lbCounter').innerText = (currentPhotoIndex + 1) + " / " + f.photos.length;
+        }
+
+        function changePhoto(n) { showPhoto(currentPhotoIndex += n); }
+        function switchTab(name, btn) { document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active')); document.getElementById('tab-' + name).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active')); btn.classList.add('active'); }
+
+        function setLang(l) {
+            state.lang = l; localStorage.setItem('tf_lang', l);
+            document.getElementById('l-tr').className = l == 'tr' ? 'lang-btn active' : 'lang-btn';
+            document.getElementById('l-id').className = l == 'id' ? 'lang-btn active' : 'lang-btn';
+            var t = dict[l];
+            for (var k in t) { var els = document.getElementsByClassName('t-' + k); for (var i = 0; i < els.length; i++) els[i].innerText = t[k]; }
+
+            document.getElementById('nName').placeholder = t.ph_name; document.getElementById('nArea').placeholder = t.ph_area; document.getElementById('nRentDur').placeholder = t.ph_year;
+            document.getElementById('empName').placeholder = t.ph_name; document.getElementById('empWage').placeholder = t.lbl_wage;
+            document.getElementById('ctxDesc').placeholder = t.lbl_desc; document.getElementById('payNote').placeholder = t.lbl_desc;
+            document.querySelector('.t-login_desc').innerText = t.login_desc;
+            document.querySelector('.t-login_err').innerText = t.login_err;
+
+            document.getElementById('btnCashIn').innerText = t.tx_in;
+            document.getElementById('btnCashOut').innerText = t.tx_out;
+
+            document.getElementById('lf-all').innerText = t.filter_all;
+            document.getElementById('lf-cash').innerText = t.filter_cash;
+            document.getElementById('lf-emp').innerText = t.filter_emp;
+            document.getElementById('lf-field').innerText = t.filter_field;
+            document.getElementById('lf-stock').innerText = t.filter_stock;
+
+            updateMonthOptions();
+            refreshUI();
+            if (document.getElementById('modalLogs').style.display === 'flex') {
+                var activeFilterBtn = document.querySelector('.log-filter-btn.active');
+                var activeFilter = activeFilterBtn ? activeFilterBtn.id.replace('lf-', '') : 'all';
+                renderLogs(activeFilter);
+            }
+            if (document.getElementById('modalMonthly').style.display === 'flex') {
+                renderMonthlyAttendance();
+            }
+        }
+
+        function saveSeed() {
+            var oldSeed = state.seeds;
+            state.seeds = cleanNumber(document.getElementById('inpSeed').value);
+            addLog(dict[state.lang].seed_updated + ": " + formatNumber(oldSeed) + " kg -> " + formatNumber(state.seeds) + " kg", "stock");
+            save(); refreshUI(); document.getElementById('popSeed').style.display = 'none';
+        }
+        function openSeedPopup() { document.getElementById('inpSeed').value = formatNumber(state.seeds); openPopup('popSeed'); }
+        function calcDays(d) { if (!d) return 0; return Math.floor((new Date(getLombokTime().isoDate) - new Date(d)) / (1000 * 60 * 60 * 24)); }
+        function closePreview() { document.getElementById('previewBar').classList.remove('active'); for (let key in layersMap) if (layersMap[key]._path) layersMap[key]._path.classList.remove('selected-poly'); }
+        function openFullDetail() { closePreview(); openDetail(activeFieldId); }
+        function closeAll() { closePreview(); document.getElementById('overlay').style.display = 'none'; document.getElementById('modalDetail').style.display = 'none'; document.querySelectorAll('.modal-popup').forEach(x => x.style.display = 'none'); document.querySelectorAll('.full-screen-modal').forEach(x => x.style.display = 'none'); if (tempLayer && !isDrawing) drawnItems.removeLayer(tempLayer); drawMarkers.forEach(m => map.removeLayer(m)); drawMarkers = []; }
+        function openPopup(id) { document.getElementById('overlay').style.display = 'block'; document.getElementById(id).style.display = 'block'; }
+
+        function openFullHistory() {
+            var all = (state.harvests || []).filter(x => x.fid === activeFieldId).sort((a, b) => b.id - a.id);
+            var cont = document.getElementById('fullHistoryList'); cont.innerHTML = "";
+            all.forEach(x => {
+                var d = document.createElement('div'); d.style.padding = "15px"; d.style.borderBottom = "1px solid #eee"; d.style.display = "flex"; d.style.justifyContent = "space-between"; d.style.alignItems = "center";
+                d.innerHTML = `<div><b>${x.date}</b></div><div style="display:flex;align-items:center;gap:10px;"><div style='color:${x.amt > 0 ? 'green' : 'red'};font-weight:bold'>${formatNumber(x.amt)} Kg</div><div class="action-btns"><i class="fas fa-pen act-btn btn-edit" onclick="openHarvestPopup(${x.id})"></i><i class="fas fa-trash act-btn btn-del" onclick="deleteHarvest(${x.id})"></i></div></div>`;
+                cont.appendChild(d);
+            });
+            document.getElementById('modalFullHistory').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
