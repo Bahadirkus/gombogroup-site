@@ -15,7 +15,7 @@ var TEAM = [
   { group: 'kurucu', name: 'Mehmet Kuş', role_tr: 'Kurucu', role_en: 'Founder', place_tr: '1958, Bala, Ankara', place_en: '1958, Bala, Ankara', photo: 'mehmet-kus.jpg' },
 
   /* --- Türkiye --- */
-  { group: 'yonetim', name: 'Emin Kuş',     role_tr: 'Genel Müdür', role_en: 'General Manager', email: 'emin@gombogroup.com', photo: 'emin-kus.jpg' },
+
   { group: 'yonetim', name: 'Bahadır Kuş',  role_tr: 'Üretim ve Mühendislik Direktörü', role_en: 'Production & Engineering Director', email: 'bahadir@gombogroup.com', photo: 'bahadir-kus.jpg' },
 
   /* --- Endonezya --- */
